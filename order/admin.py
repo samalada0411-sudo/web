@@ -1,3 +1,21 @@
 from django.contrib import admin
+from order.models import Restaurant, Dish, Order, OrderItem
 
-# Register your models here.
+
+@admin.register(Restaurant)
+class RestaurantAdmin(admin.ModelAdmin):
+    list_display = ("id", "name", "address", "phone", "rating", "cuisine_type", "is_active")
+
+@admin.register(Dish)
+class DishAdmin(admin.ModelAdmin):
+    list_display = ("id", "name", "restaurant", "price", "cooking_time", "is_available", "category")
+
+
+@admin.register(Order)
+class OrderAdmin(admin.ModelAdmin):
+    list_display = ("id", "restaurant", "status", "total_amount", "order_date")
+
+
+@admin.register(OrderItem)
+class OrderItemAdmin(admin.ModelAdmin):
+    list_display = ("id", "order", "dish", "quantity", "price_at_order")

@@ -17,6 +17,9 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
+from order import views
+
 urlpatterns = [
+    path('', views.ShowOrderView.as_view()),
     path('admin/', admin.site.urls),
 ]

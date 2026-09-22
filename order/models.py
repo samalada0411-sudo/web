@@ -1,5 +1,57 @@
 from django.db import models
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+from django.contrib.auth.models import User
 
+class Profile(models.Model):
+    class Role(models.IntegerChoices):
+        UNDEFINED = 0, "Не определена"
+        CLIENT = 1, "Клиент"
+        COURIER = 2, "Курьер"
+        ADMIN = 3, "Администратор"
+
+    user = models.OneToOneField(
+        "auth.User",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        verbose_name="Пользователь",
+    )
+    role = models.IntegerField(
+        "Роль",
+        choices=Role,
+        default=Role.UNDEFINED,
+    )
+    phone = models.TextField("Телефон", null=True, blank=True)
+    default_address = models.TextField("Адрес по умолчанию", null=True, blank=True)
+
+    # Поля для курьера
+    vehicle_type = models.TextField("Тип транспорта", null=True, blank=True)
+    rating = models.DecimalField(
+        "Рейтинг",
+        max_digits=2,
+        decimal_places=1,
+        null=True,
+        blank=True,
+    )
+    hired_at = models.DateField("Дата найма", null=True, blank=True)
+
+    # Поля для клиента
+    bonus_points = models.IntegerField("Бонусные баллы", default=0)
+
+    class Meta:
+        verbose_name = "Профиль"
+        verbose_name_plural = "Профили"
+
+    def __str__(self):
+        if self.user:
+            return f"{self.user.username} ({self.get_role_display()})"
+        return f"Профиль #{self.id}"
+
+@receiver(post_save, sender=User)
+def on_user_create(sender, instance, created, *args, **kwargs):
+    if created:
+        Profile.objects.create(user=instance, role=Profile.Role.UNDEFINED)
 
 class Restaurant(models.Model):
     name = models.TextField("Название ресторана")

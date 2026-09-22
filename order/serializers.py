@@ -1,0 +1,85 @@
+from rest_framework import serializers
+
+from order.models import Restaurant, Dish, Order, OrderItem
+
+
+class RestaurantSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Restaurant
+        fields = "__all__"
+
+
+class DishSerializer(serializers.ModelSerializer):
+    restaurant = RestaurantSerializer(read_only=True)   # ← вложенный
+    restaurant_id = serializers.PrimaryKeyRelatedField(
+        queryset=Restaurant.objects.all(),
+        source="restaurant",
+        write_only=True,
+        required=False,
+        allow_null=True,
+    )
+    
+    class Meta:
+        model = Dish
+        fields = [
+            "id",
+            "name",
+            "description",
+            "price",
+            "cooking_time",
+            "is_available",
+            "category",
+            "restaurant",
+            "restaurant_id",
+        ]
+
+
+class OrderSerializer(serializers.ModelSerializer):
+    restaurant = RestaurantSerializer(read_only=True)
+    restaurant_id = serializers.PrimaryKeyRelatedField(
+        queryset=Restaurant.objects.all(),
+        source="restaurant",
+        write_only=True,
+        required=False,
+        allow_null=True,
+    )
+
+    class Meta:
+        model = Order
+        fields = [
+            "id",
+            "restaurant",
+            "restaurant_id",
+            "courier",
+            "customer",
+            "delivery_address",
+            "order_date",
+            "delivery_time",
+            "status",
+            "total_amount",
+            "delivery_fee",
+            "payment_method",
+        ]
+
+
+
+class OrderItemSerializer(serializers.ModelSerializer):
+    dish = DishSerializer(read_only=True)
+    dish_id = serializers.PrimaryKeyRelatedField(
+        queryset=Dish.objects.all(),
+        source="dish",
+        write_only=True,
+        required=False,
+        allow_null=True,
+    )
+
+    class Meta:
+        model = OrderItem
+        fields = [
+            "id",
+            "order",
+            "dish",
+            "dish_id",
+            "quantity",
+            "price_at_order",
+        ]

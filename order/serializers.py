@@ -1,7 +1,21 @@
 from rest_framework import serializers
 
-from order.models import Restaurant, Dish, Order, OrderItem
+from order.models import Restaurant, Dish, Order, OrderItem, Profile
 
+class ProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Profile
+        fields = [
+            "id",
+            "user",
+            "role",
+            "phone",
+            "default_address",
+            "vehicle_type",
+            "rating",
+            "hired_at",
+            "bonus_points",
+        ]
 
 class RestaurantSerializer(serializers.ModelSerializer):
     class Meta:

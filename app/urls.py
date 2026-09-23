@@ -25,13 +25,16 @@ from order.api import (
     DishViewset,
     OrderViewset,
     OrderItemViewset,
+    ProfileViewset,
 )
 
 router = DefaultRouter()
-router.register("restaurant", RestaurantViewset, basename="restaurant")
-router.register("dishe", DishViewset, basename="dish")
-router.register("order", OrderViewset, basename="order")
-router.register("order-item", OrderItemViewset, basename="order-item")
+router.register("restaurants", RestaurantViewset, basename="restaurant")
+router.register("dishes", DishViewset, basename="dish")
+router.register("orders", OrderViewset, basename="order")
+router.register("order-items", OrderItemViewset, basename="order-item")
+router.register("profiles", ProfileViewset, basename="profile")
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include(router.urls)),

@@ -82,6 +82,7 @@ class Dish(models.Model):
     cooking_time = models.IntegerField("Время приготовления (мин)")
     is_available = models.BooleanField("Доступно", default=True)
     category = models.TextField("Категория")
+    image = models.ImageField("Картинка", null=True, blank=True, upload_to="dish")
 
     class Meta:
         verbose_name = "Блюдо"

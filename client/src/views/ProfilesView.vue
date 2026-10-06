@@ -1,0 +1,130 @@
+<script setup>
+import { ref, onBeforeMount } from 'vue'
+import axios from 'axios'
+
+
+const profiles = ref([])
+const profileToEdit = ref({})
+
+const roles = [
+  { value: 0, label: 'Не определена' },
+  { value: 1, label: 'Клиент' },
+  { value: 2, label: 'Курьер' },
+  { value: 3, label: 'Администратор' },
+]
+
+onBeforeMount(() => {
+  
+})
+
+async function fetchProfiles() {
+  const r = await axios.get('/api/profiles/')
+  profiles.value = r.data
+}
+
+function onEditClick(profile) {
+  profileToEdit.value = { ...profile }
+}
+
+async function onProfileUpdate() {
+  const id = profileToEdit.value.id
+  await axios.patch(`/api/profiles/${id}/`, {
+    role: Number(profileToEdit.value.role),
+    phone: profileToEdit.value.phone,
+    default_address: profileToEdit.value.default_address,
+    vehicle_type: profileToEdit.value.vehicle_type,
+    rating: profileToEdit.value.rating,
+    bonus_points: Number(profileToEdit.value.bonus_points) || 0,
+  })
+  await fetchProfiles()
+  profileToEdit.value = {}
+}
+
+async function onRemoveClick(profile) {
+  await axios.delete(`/api/profiles/${profile.id}/`)
+  await fetchProfiles()
+}
+
+onBeforeMount(fetchProfiles)
+</script>
+
+<template>
+  <h1>Профили</h1>
+
+  <table class="table table-striped">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Пользователь</th>
+        <th>Роль</th>
+        <th>Телефон</th>
+        <th>Бонусы</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr v-for="p in profiles" :key="p.id">
+        <td>{{ p.id }}</td>
+        <td>{{ p.user }}</td>
+        <td>
+          {{ roles.find(r => r.value === p.role)?.label || p.role }}
+        </td>
+        <td>{{ p.phone || '—' }}</td>
+        <td>{{ p.bonus_points }}</td>
+        <td>
+          <button class="btn btn-sm btn-warning me-1"
+                  data-bs-toggle="modal" data-bs-target="#editProfileModal"
+                  @click="onEditClick(p)">Изменить</button>
+          <button class="btn btn-sm btn-danger" @click="onRemoveClick(p)">Удалить</button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="modal fade" id="editProfileModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Редактирование профиля</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-2">
+            <label>Роль</label>
+            <select class="form-select" v-model.number="profileToEdit.role">
+              <option v-for="r in roles" :key="r.value" :value="r.value">{{ r.label }}</option>
+            </select>
+          </div>
+          <div class="mb-2">
+            <label>Телефон</label>
+            <input type="text" class="form-control" v-model="profileToEdit.phone" />
+          </div>
+          <div class="mb-2">
+            <label>Адрес</label>
+            <input type="text" class="form-control" v-model="profileToEdit.default_address" />
+          </div>
+          <div class="mb-2">
+            <label>Транспорт (курьер)</label>
+            <input type="text" class="form-control" v-model="profileToEdit.vehicle_type" />
+          </div>
+          <div class="mb-2">
+            <label>Рейтинг</label>
+            <input type="number" step="0.1" class="form-control" v-model="profileToEdit.rating" />
+          </div>
+          <div class="mb-2">
+            <label>Бонусы</label>
+            <input type="number" class="form-control" v-model.number="profileToEdit.bonus_points" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" data-bs-dismiss="modal" @click="onProfileUpdate">
+            Сохранить
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+</style>

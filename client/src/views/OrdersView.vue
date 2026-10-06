@@ -1,0 +1,171 @@
+<script setup>
+import { ref, onBeforeMount } from 'vue'
+import axios from 'axios'
+
+const orders = ref([])
+const restaurants = ref([])
+const users = ref([])
+const orderToAdd = ref({})
+const orderToEdit = ref({})
+
+const statuses = [
+  { value: 'C', label: 'Создан' },
+  { value: 'COOK', label: 'Готовится' },
+  { value: 'DELING', label: 'Доставляется' },
+  { value: 'DELED', label: 'Доставлен' },
+  { value: 'CANCEL', label: 'Отменён' },
+]
+const paymentMethods = [
+  { value: 'CASH', label: 'Наличные' },
+  { value: 'CONLINE', label: 'Картой онлайн' },
+  { value: 'CCOURIER', label: 'Картой курьеру' },
+]
+
+onBeforeMount(() => {
+  
+})
+
+async function fetchOrders() {
+  const r = await axios.get('/api/orders/')
+  orders.value = r.data
+}
+async function fetchRestaurants() {
+  const r = await axios.get('/api/restaurants/')
+  restaurants.value = r.data
+}
+
+async function onOrderAdd() {
+  await axios.post('/api/orders/', {
+    restaurant: orderToAdd.value.restaurant,
+    customer: orderToAdd.value.customer,
+    courier: orderToAdd.value.courier || null,
+    delivery_address: orderToAdd.value.delivery_address,
+    status: 'C',
+    total_amount: orderToAdd.value.total_amount,
+    delivery_fee: orderToAdd.value.delivery_fee,
+    payment_method: orderToAdd.value.payment_method,
+  })
+  await fetchOrders()
+  orderToAdd.value = {}
+}
+
+function onEditClick(order) {
+  orderToEdit.value = { ...order }
+}
+
+async function onOrderUpdate() {
+  const id = orderToEdit.value.id
+  await axios.patch(`/api/orders/${id}/`, {
+    status: orderToEdit.value.status,
+  })
+  await fetchOrders()
+  orderToEdit.value = {}
+}
+
+async function onRemoveClick(order) {
+  await axios.delete(`/api/orders/${order.id}/`)
+  await fetchOrders()
+}
+
+onBeforeMount(async () => {
+  await fetchOrders()
+  await fetchRestaurants()
+})
+</script>
+
+<template>
+  <h1>Заказы</h1>
+
+  <form @submit.prevent.stop="onOrderAdd" class="mb-4">
+    <div class="row g-2">
+      <div class="col">
+        <select class="form-select" v-model="orderToAdd.restaurant" required>
+          <option disabled value="">Ресторан</option>
+          <option v-for="r in restaurants" :key="r.id" :value="r.id">{{ r.name }}</option>
+        </select>
+      </div>
+      <div class="col">
+        <input type="number" class="form-control" placeholder="ID клиента"
+               v-model.number="orderToAdd.customer" required />
+      </div>
+      <div class="col">
+        <input type="text" class="form-control" placeholder="Адрес доставки"
+               v-model="orderToAdd.delivery_address" required />
+      </div>
+      <div class="col">
+        <input type="number" step="0.01" class="form-control" placeholder="Сумма"
+               v-model="orderToAdd.total_amount" required />
+      </div>
+      <div class="col">
+        <input type="number" step="0.01" class="form-control" placeholder="Доставка"
+               v-model="orderToAdd.delivery_fee" required />
+      </div>
+      <div class="col">
+        <select class="form-select" v-model="orderToAdd.payment_method" required>
+          <option disabled value="">Оплата</option>
+          <option v-for="p in paymentMethods" :key="p.value" :value="p.value">{{ p.label }}</option>
+        </select>
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-primary">Добавить</button>
+      </div>
+    </div>
+  </form>
+
+  <table class="table table-striped">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Ресторан</th>
+        <th>Клиент</th>
+        <th>Адрес</th>
+        <th>Статус</th>
+        <th>Сумма</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr v-for="o in orders" :key="o.id">
+        <td>{{ o.id }}</td>
+        <td>{{ o.restaurant ? o.restaurant.name : '—' }}</td>
+        <td>{{ o.customer }}</td>
+        <td>{{ o.delivery_address }}</td>
+        <td>{{ o.status }}</td>
+        <td>{{ o.total_amount }}</td>
+        <td>
+          <button class="btn btn-sm btn-warning me-1"
+                  data-bs-toggle="modal" data-bs-target="#editOrderModal"
+                  @click="onEditClick(o)">Изменить</button>
+          <button class="btn btn-sm btn-danger" @click="onRemoveClick(o)">Удалить</button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="modal fade" id="editOrderModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Редактирование заказа</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-2">
+            <label>Статус</label>
+            <select class="form-select" v-model="orderToEdit.status">
+              <option v-for="s in statuses" :key="s.value" :value="s.value">{{ s.label }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" data-bs-dismiss="modal" @click="onOrderUpdate">
+            Сохранить
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+</style>

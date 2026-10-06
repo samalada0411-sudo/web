@@ -43,6 +43,7 @@ class DishSerializer(serializers.ModelSerializer):
             "cooking_time",
             "is_available",
             "category",
+            "image",
             "restaurant",
             "restaurant_id",
         ]

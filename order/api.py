@@ -70,6 +70,28 @@ class OrderViewset(
 ):
     queryset = Order.objects.all()
     serializer_class = OrderSerializer
+    
+    def get_queryset(self):
+        qs = super().get_queryset()
+        user = self.request.user
+        
+        if not user.is_authenticated:
+            return qs.none()
+        
+        if user.is_superuser:
+            user_id = self.request.query_params.get('user')
+            if user_id:
+                qs = qs.filter(user_id=user_id)
+            return qs
+        
+        role = None
+        if hasattr(user, 'profile'):
+            role = user.profile.role
+        
+        if role == Profile.Role.COURIER:
+            return qs.filter(courier=user)
+
+        return qs.filter(user=user)
 
 
 class OrderItemViewset(

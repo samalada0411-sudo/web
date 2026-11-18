@@ -68,24 +68,15 @@ class OrderSerializer(serializers.ModelSerializer):
         required=False,
         allow_null=True,
     )
+    
+    def create(self, validated_data):
+        if 'request' in self.context:
+            validated_data['user'] = self.context['request'].user
+        return super().create(validated_data)
 
     class Meta:
         model = Order
-        fields = [
-            "id",
-            "restaurant",
-            "restaurant_id",
-            "courier",
-            "customer",
-            "delivery_address",
-            "order_date",
-            "delivery_time",
-            "status",
-            "total_amount",
-            "delivery_fee",
-            "payment_method",
-        ]
-
+        fields = "__all__"
 
 
 class OrderItemSerializer(serializers.ModelSerializer):

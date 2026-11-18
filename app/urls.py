@@ -28,6 +28,7 @@ from order.api import (
     OrderViewset,
     OrderItemViewset,
     ProfileViewset,
+    PictureViewset,
 )
 
 router = DefaultRouter()
@@ -36,6 +37,7 @@ router.register("dishes", DishViewset, basename="dish")
 router.register("orders", OrderViewset, basename="order")
 router.register("order-items", OrderItemViewset, basename="order-item")
 router.register("profiles", ProfileViewset, basename="profile")
+router.register("pictures", PictureViewset, basename="picture")
 
 urlpatterns = [
     path('admin/', admin.site.urls),

@@ -1,8 +1,11 @@
 from django.contrib import admin
 from django.utils.html import format_html
-from order.models import Restaurant, Dish, Order, OrderItem, Profile
+from order.models import Restaurant, Dish, Order, OrderItem, Profile, Picture
 
-
+@admin.register(Picture)
+class PictureAdmin(admin.ModelAdmin):
+    list_display = ("id", "image")
+    
 @admin.register(Restaurant)
 class RestaurantAdmin(admin.ModelAdmin):
     list_display = ("id", "name", "address", "phone", "rating", "cuisine_type", "is_active")

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from order.models import Restaurant, Dish, Order, OrderItem, Profile
+from order.models import Restaurant, Dish, Order, OrderItem, Profile, Picture
 
 class ProfileSerializer(serializers.ModelSerializer):
     class Meta:
@@ -17,14 +17,24 @@ class ProfileSerializer(serializers.ModelSerializer):
             "bonus_points",
         ]
 
+class PictureSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Picture
+        fields = ["id", "image"]
+
 class RestaurantSerializer(serializers.ModelSerializer):
+    images = PictureSerializer(many=True, read_only=True)
+    images_ids = serializers.PrimaryKeyRelatedField(
+        many=True, queryset=Picture.objects.all(), write_only=True, required=False, source='images'
+    )
+    
     class Meta:
         model = Restaurant
         fields = "__all__"
 
 
 class DishSerializer(serializers.ModelSerializer):
-    restaurant = RestaurantSerializer(read_only=True)   # ← вложенный
+    restaurant = RestaurantSerializer(read_only=True)
     restaurant_id = serializers.PrimaryKeyRelatedField(
         queryset=Restaurant.objects.all(),
         source="restaurant",

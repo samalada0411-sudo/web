@@ -36,7 +36,6 @@ class Profile(models.Model):
     )
     hired_at = models.DateField("Дата найма", null=True, blank=True)
 
-    # Поля для клиента
     bonus_points = models.IntegerField("Бонусные баллы", default=0)
 
     class Meta:
@@ -53,6 +52,17 @@ def on_user_create(sender, instance, created, *args, **kwargs):
     if created:
         Profile.objects.create(user=instance, role=Profile.Role.UNDEFINED)
 
+class Picture(models.Model):
+    image = models.ImageField("Изображение", upload_to="pictures")
+
+    class Meta:
+        verbose_name = "Изображение"
+        verbose_name_plural = "Изображения"
+
+    def __str__(self):
+        return f"Изображение #{self.id}"
+    
+    
 class Restaurant(models.Model):
     name = models.TextField("Название ресторана")
     address = models.TextField("Адрес")
@@ -61,6 +71,13 @@ class Restaurant(models.Model):
     cuisine_type = models.TextField("Тип кухни")
     is_active = models.BooleanField("Работает сейчас", default=True)
     created_at = models.DateTimeField("Дата добавления", auto_now_add=True)
+    image = models.ImageField("Главная Картинка", null=True, blank=True, upload_to="restaurant")
+    images = models.ManyToManyField(
+        Picture,
+        blank=True,
+        related_name="restaurants",
+        verbose_name="Альбом",
+    )
 
     class Meta:
         verbose_name = "Ресторан"

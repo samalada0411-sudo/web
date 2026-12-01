@@ -74,24 +74,22 @@ class OrderViewset(
     def get_queryset(self):
         qs = super().get_queryset()
         user = self.request.user
-        
-        if not user.is_authenticated:
-            return qs.none()
-        
+
         if user.is_superuser:
             user_id = self.request.query_params.get('user')
             if user_id:
-                qs = qs.filter(user_id=user_id)
+                qs = qs.filter(customer_id=user_id)
             return qs
-        
-        role = None
-        if hasattr(user, 'profile'):
-            role = user.profile.role
-        
-        if role == Profile.Role.COURIER:
+
+        if not user.is_authenticated:
+            return qs.none()
+
+        if hasattr(user, 'profile') and user.profile.role == Profile.Role.COURIER:
             return qs.filter(courier=user)
 
-        return qs.filter(user=user)
+        return qs.filter(customer=user)
+    
+    
 
 
 class OrderItemViewset(

@@ -2,15 +2,15 @@
 import { ref, onBeforeMount } from 'vue'
 import axios from 'axios'
 
-
 const dishes = ref([])
 const restaurants = ref([])
 const dishToAdd = ref({})
 const dishToEdit = ref({})
 
-onBeforeMount(() => {
-  
-})
+const pictureToAdd = ref(null)
+const pictureToEdit = ref(null)
+const addPreview = ref(null)
+const editPreview = ref(null)
 
 async function fetchDishes() {
   const r = await axios.get('/api/dishes/')
@@ -22,18 +22,32 @@ async function fetchRestaurants() {
   restaurants.value = r.data
 }
 
+function onAddPictureChange() {
+  const file = pictureToAdd.value.files[0]
+  if (file) addPreview.value = URL.createObjectURL(file)
+}
+
 async function onDishAdd() {
-  await axios.post('/api/dishes/', {
-    restaurant_id: dishToAdd.value.restaurant_id,
-    name: dishToAdd.value.name,
-    description: dishToAdd.value.description || '',
-    price: dishToAdd.value.price,
-    cooking_time: Number(dishToAdd.value.cooking_time) || 0,
-    is_available: true,
-    category: dishToAdd.value.category,
+  const formData = new FormData()
+  formData.append('restaurant_id', dishToAdd.value.restaurant_id)
+  formData.append('name', dishToAdd.value.name)
+  formData.append('description', dishToAdd.value.description || '')
+  formData.append('price', dishToAdd.value.price)
+  formData.append('cooking_time', Number(dishToAdd.value.cooking_time) || 0)
+  formData.append('is_available', 'true')
+  formData.append('category', dishToAdd.value.category)
+  
+  if (pictureToAdd.value?.files[0]) {
+    formData.append('image', pictureToAdd.value.files[0])
+  }
+
+  await axios.post('/api/dishes/', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
   })
   await fetchDishes()
   dishToAdd.value = {}
+  addPreview.value = null
+  if (pictureToAdd.value) pictureToAdd.value.value = ''
 }
 
 function onEditClick(dish) {
@@ -41,21 +55,35 @@ function onEditClick(dish) {
     ...dish,
     restaurant_id: dish.restaurant ? dish.restaurant.id : null,
   }
+  editPreview.value = dish.image || null
+}
+
+function onEditPictureChange() {
+  const file = pictureToEdit.value.files[0]
+  if (file) editPreview.value = URL.createObjectURL(file)
 }
 
 async function onDishUpdate() {
   const id = dishToEdit.value.id
-  await axios.put(`/api/dishes/${id}/`, {
-    restaurant_id: dishToEdit.value.restaurant_id,
-    name: dishToEdit.value.name,
-    description: dishToEdit.value.description || '',
-    price: dishToEdit.value.price,
-    cooking_time: Number(dishToEdit.value.cooking_time) || 0,
-    is_available: dishToEdit.value.is_available,
-    category: dishToEdit.value.category,
+  const formData = new FormData()
+  formData.append('restaurant_id', dishToEdit.value.restaurant_id)
+  formData.append('name', dishToEdit.value.name)
+  formData.append('description', dishToEdit.value.description || '')
+  formData.append('price', dishToEdit.value.price)
+  formData.append('cooking_time', Number(dishToEdit.value.cooking_time) || 0)
+  formData.append('is_available', dishToEdit.value.is_available ? 'true' : 'false')
+  formData.append('category', dishToEdit.value.category)
+  
+  if (pictureToEdit.value?.files[0]) {
+    formData.append('image', pictureToEdit.value.files[0])
+  }
+
+  await axios.patch(`/api/dishes/${id}/`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
   })
   await fetchDishes()
   dishToEdit.value = {}
+  editPreview.value = null
 }
 
 async function onRemoveClick(dish) {
@@ -100,6 +128,9 @@ onBeforeMount(async () => {
         <input type="text" class="form-control" placeholder="Категория"
                v-model="dishToAdd.category" required />
       </div>
+      <div class="col">
+        <input type="file" class="form-control" ref="pictureToAdd" @change="onAddPictureChange" />
+      </div>
       <div class="col-auto">
         <button class="btn btn-primary">Добавить</button>
       </div>
@@ -112,6 +143,7 @@ onBeforeMount(async () => {
         <th>ID</th>
         <th>Ресторан</th>
         <th>Название</th>
+        <th>Фото</th>
         <th>Цена</th>
         <th>Мин.</th>
         <th>Категория</th>
@@ -123,6 +155,10 @@ onBeforeMount(async () => {
         <td>{{ d.id }}</td>
         <td>{{ d.restaurant ? d.restaurant.name : '—' }}</td>
         <td>{{ d.name }}</td>
+        <td>
+            <img v-if="d.image" :src="d.image" style="max-height: 60px;" />
+            <span v-else>—</span>
+        </td>
         <td>{{ d.price }}</td>
         <td>{{ d.cooking_time }}</td>
         <td>{{ d.category }}</td>
@@ -173,6 +209,13 @@ onBeforeMount(async () => {
             <input type="text" class="form-control" v-model="dishToEdit.category" />
           </div>
         </div>
+        <div class="mb-2">
+            <label>Картинка</label>
+            <input type="file" class="form-control" ref="pictureToEdit" @change="onEditPictureChange" />
+        </div>
+        <div v-if="editPreview" class="mt-2">
+             <img :src="editPreview" style="max-height: 120px;" />
+            </div>
         <div class="modal-footer">
           <button class="btn btn-primary" data-bs-dismiss="modal" @click="onDishUpdate">
             Сохранить

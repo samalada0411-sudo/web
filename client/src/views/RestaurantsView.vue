@@ -7,11 +7,11 @@ const restaurantToAdd = ref({})
 const restaurantToEdit = ref({})
 const pictureToAdd = ref(null)
 const pictureToEdit = ref(null)
+const restaurantStats = ref({})
 const addPreview = ref(null)
 const editPreview = ref(null)
 const modalImage = ref(null)
 
-// Для альбома
 const galleryRestaurant = ref(null)
 const galleryFile = ref(null)
 const galleryPreview = ref(null)
@@ -21,7 +21,11 @@ async function fetchRestaurants() {
   restaurants.value = r.data
 }
 
-// CREATE ресторана
+async function fetchRestaurantStats() {
+  const r = await axios.get('/api/restaurants/stats/')
+  restaurantStats.value = r.data
+}
+
 function onAddPictureChange() {
   const file = pictureToAdd.value.files[0]
   if (file) addPreview.value = URL.createObjectURL(file)
@@ -43,12 +47,12 @@ async function onRestaurantAdd() {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
   await fetchRestaurants()
+  await fetchRestaurantStats()
   restaurantToAdd.value = {}
   addPreview.value = null
   if (pictureToAdd.value) pictureToAdd.value.value = ''
 }
 
-// UPDATE ресторана 
 function onEditClick(restaurant) {
   restaurantToEdit.value = { ...restaurant }
   editPreview.value = restaurant.image || null
@@ -76,17 +80,17 @@ async function onRestaurantUpdate() {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
   await fetchRestaurants()
+  await fetchRestaurantStats()
   restaurantToEdit.value = {}
   editPreview.value = null
 }
 
-// DELETE 
 async function onRemoveClick(restaurant) {
   await axios.delete(`/api/restaurants/${restaurant.id}/`)
   await fetchRestaurants()
+  await fetchRestaurantStats()
 }
 
-// Альбом
 function openGallery(restaurant) {
   galleryRestaurant.value = restaurant
   galleryFile.value = null
@@ -101,7 +105,6 @@ function onGalleryFileChange() {
 async function uploadGalleryImage() {
   if (!galleryFile.value?.files[0]) return
 
-  // 1. Загружаем картинку в Picture
   const formData = new FormData()
   formData.append('image', galleryFile.value.files[0])
 
@@ -110,7 +113,6 @@ async function uploadGalleryImage() {
   })
   const newPictureId = r.data.id
 
-  // 2. Привязываем ко ресторану (PATCH images_ids)
   const currentIds = (galleryRestaurant.value.images || []).map(i => i.id)
   const newIds = [...currentIds, newPictureId]
 
@@ -118,8 +120,8 @@ async function uploadGalleryImage() {
     images_ids: newIds,
   })
 
-  // 3. Обновляем список ресторанов и ссылку на текущий
   await fetchRestaurants()
+  await fetchRestaurantStats()
   galleryRestaurant.value = restaurants.value.find(r => r.id === galleryRestaurant.value.id)
 
   galleryFile.value.value = ''
@@ -135,20 +137,35 @@ async function removeFromGallery(imageId) {
     images_ids: newIds,
   })
   await fetchRestaurants()
+  await fetchRestaurantStats()
   galleryRestaurant.value = restaurants.value.find(r => r.id === galleryRestaurant.value.id)
 }
 
-// Модалка просмотра
 function openImageModal(url) {
   modalImage.value = url
 }
 
-onBeforeMount(fetchRestaurants)
+onBeforeMount(async () => {
+  await fetchRestaurants()
+  await fetchRestaurantStats()
+})
 </script>
 
 <template>
   <h1>Рестораны</h1>
 
+  <div class="card mb-3 bg-light">
+    <div class="card-body">
+      <h5 class="card-title">Статистика по ресторанам</h5>
+      <div class="row">
+        <div class="col"><strong>Всего:</strong> {{ restaurantStats.total_count || 0 }}</div>
+        <div class="col"><strong>Средний рейтинг:</strong> {{ restaurantStats.avg_rating || 0 }}</div>
+        <div class="col"><strong>Макс. рейтинг:</strong> {{ restaurantStats.max_rating || 0 }}</div>
+        <div class="col"><strong>Мин. рейтинг:</strong> {{ restaurantStats.min_rating || 0 }}</div>
+      </div>
+    </div>
+  </div>
+  
   <!-- Форма добавления -->
   <form @submit.prevent.stop="onRestaurantAdd" class="mb-4">
     <div class="row g-2">
@@ -204,7 +221,7 @@ onBeforeMount(fetchRestaurants)
     </tbody>
   </table>
 
-  <!-- Модалка редактирования ресторана (без изменений) -->
+  <!-- рдактирование ресторана -->
   <div class="modal fade" id="editModal" tabindex="-1">
     <div class="modal-dialog">
       <div class="modal-content">
@@ -228,7 +245,7 @@ onBeforeMount(fetchRestaurants)
     </div>
   </div>
 
-  <!-- Модалка альбома -->
+  <!-- aльбом -->
   <div class="modal fade" id="galleryModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
       <div class="modal-content">
@@ -269,7 +286,7 @@ onBeforeMount(fetchRestaurants)
     </div>
   </div>
 
-  <!-- Модалка просмотра картинки -->
+  <!-- просмотр картинки -->
   <div v-if="modalImage" class="modal fade show d-block" tabindex="-1"
        style="background: rgba(0,0,0,0.8);"
        @click="modalImage = null">

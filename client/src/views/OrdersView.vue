@@ -7,6 +7,7 @@ const restaurants = ref([])
 const users = ref([])
 const orderToAdd = ref({})
 const orderToEdit = ref({})
+const orderStats = ref({})
 
 const statuses = [
   { value: 'C', label: 'Создан' },
@@ -34,6 +35,12 @@ async function fetchRestaurants() {
   restaurants.value = r.data
 }
 
+async function fetchOrderStats() {
+  const r = await axios.get('/api/orders/stats/')
+  orderStats.value = r.data
+}
+
+
 async function onOrderAdd() {
   await axios.post('/api/orders/', {
     restaurant: orderToAdd.value.restaurant,
@@ -46,6 +53,7 @@ async function onOrderAdd() {
     payment_method: orderToAdd.value.payment_method,
   })
   await fetchOrders()
+  await fetchOrderStats()
   orderToAdd.value = {}
 }
 
@@ -59,22 +67,38 @@ async function onOrderUpdate() {
     status: orderToEdit.value.status,
   })
   await fetchOrders()
+  await fetchOrderStats()
   orderToEdit.value = {}
 }
 
 async function onRemoveClick(order) {
   await axios.delete(`/api/orders/${order.id}/`)
   await fetchOrders()
+  await fetchOrderStats()
 }
 
 onBeforeMount(async () => {
   await fetchOrders()
   await fetchRestaurants()
+  await fetchOrderStats()
 })
 </script>
 
 <template>
   <h1>Заказы</h1>
+
+  <div class="card mb-3 bg-light">
+    <div class="card-body">
+      <h5 class="card-title">Статистика по заказам</h5>
+      <div class="row">
+        <div class="col"><strong>Всего заказов:</strong> {{ orderStats.total_count || 0 }}</div>
+        <div class="col"><strong>Общая выручка:</strong> {{ orderStats.total_revenue || 0 }} ₽</div>
+        <div class="col"><strong>Средний чек:</strong> {{ orderStats.avg_amount || 0 }} ₽</div>
+        <div class="col"><strong>Макс. заказ:</strong> {{ orderStats.max_amount || 0 }} ₽</div>
+        <div class="col"><strong>Мин. заказ:</strong> {{ orderStats.min_amount || 0 }} ₽</div>
+      </div>
+    </div>
+  </div>
 
   <form @submit.prevent.stop="onOrderAdd" class="mb-4">
     <div class="row g-2">

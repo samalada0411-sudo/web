@@ -8,22 +8,26 @@ const dishes = ref([])
 const orders = ref([])
 const itemToAdd = ref({})
 const itemToEdit = ref({})
-
-onBeforeMount(() => {
-  
-})
+const itemStats = ref({})
 
 async function fetchItems() {
   const r = await axios.get('/api/order-items/')
   items.value = r.data
 }
+
 async function fetchDishes() {
   const r = await axios.get('/api/dishes/')
   dishes.value = r.data
 }
+
 async function fetchOrders() {
   const r = await axios.get('/api/orders/')
   orders.value = r.data
+}
+
+async function fetchItemStats() {
+  const r = await axios.get('/api/order-items/stats/')
+  itemStats.value = r.data
 }
 
 async function onItemAdd() {
@@ -34,6 +38,7 @@ async function onItemAdd() {
     price_at_order: itemToAdd.value.price_at_order,
   })
   await fetchItems()
+  await fetchItemStats()
   itemToAdd.value = {}
 }
 
@@ -50,24 +55,40 @@ async function onItemUpdate() {
     quantity: Number(itemToEdit.value.quantity) || 1,
   })
   await fetchItems()
+  await fetchItemStats()
   itemToEdit.value = {}
 }
 
 async function onRemoveClick(item) {
   await axios.delete(`/api/order-items/${item.id}/`)
   await fetchItems()
+  await fetchItemStats()
 }
 
 onBeforeMount(async () => {
   await fetchItems()
   await fetchDishes()
   await fetchOrders()
+  await fetchItemStats()
 })
 </script>
 
 <template>
   <h1>Позиции заказов</h1>
 
+  <div class="card mb-3 bg-light">
+    <div class="card-body">
+      <h5 class="card-title">Статистика по позициям</h5>
+      <div class="row">
+        <div class="col"><strong>Всего позиций:</strong> {{ itemStats.total_count || 0 }}</div>
+        <div class="col"><strong>Общее кол-во:</strong> {{ itemStats.total_quantity || 0 }}</div>
+        <div class="col"><strong>Средняя цена:</strong> {{ itemStats.avg_price || 0 }} ₽</div>
+        <div class="col"><strong>Макс. цена:</strong> {{ itemStats.max_price || 0 }} ₽</div>
+        <div class="col"><strong>Мин. цена:</strong> {{ itemStats.min_price || 0 }} ₽</div>
+      </div>
+    </div>
+  </div>
+  
   <form @submit.prevent.stop="onItemAdd" class="mb-4">
     <div class="row g-2">
       <div class="col">

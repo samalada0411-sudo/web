@@ -6,6 +6,7 @@ const dishes = ref([])
 const restaurants = ref([])
 const dishToAdd = ref({})
 const dishToEdit = ref({})
+const dishStats = ref({})
 
 const pictureToAdd = ref(null)
 const pictureToEdit = ref(null)
@@ -20,6 +21,11 @@ async function fetchDishes() {
 async function fetchRestaurants() {
   const r = await axios.get('/api/restaurants/')
   restaurants.value = r.data
+}
+
+async function fetchDishStats() {
+  const r = await axios.get('/api/dishes/stats/')
+  dishStats.value = r.data
 }
 
 function onAddPictureChange() {
@@ -45,6 +51,7 @@ async function onDishAdd() {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
   await fetchDishes()
+  await fetchDishStats()
   dishToAdd.value = {}
   addPreview.value = null
   if (pictureToAdd.value) pictureToAdd.value.value = ''
@@ -82,6 +89,7 @@ async function onDishUpdate() {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
   await fetchDishes()
+  await fetchDishStats()
   dishToEdit.value = {}
   editPreview.value = null
 }
@@ -89,16 +97,31 @@ async function onDishUpdate() {
 async function onRemoveClick(dish) {
   await axios.delete(`/api/dishes/${dish.id}/`)
   await fetchDishes()
+  await fetchDishStats()
 }
 
 onBeforeMount(async () => {
   await fetchDishes()
   await fetchRestaurants()
+  await fetchDishStats()
 })
 </script>
 
 <template>
   <h1>Блюда</h1>
+  
+  <div class="card mb-3 bg-light">
+    <div class="card-body">
+      <h5 class="card-title">Статистика по блюдам</h5>
+      <div class="row">
+        <div class="col"><strong>Всего:</strong> {{ dishStats.total_count || 0 }}</div>
+        <div class="col"><strong>Средняя цена:</strong> {{ dishStats.avg_price || 0 }} ₽</div>
+        <div class="col"><strong>Макс. цена:</strong> {{ dishStats.max_price || 0 }} ₽</div>
+        <div class="col"><strong>Мин. цена:</strong> {{ dishStats.min_price || 0 }} ₽</div>
+        <div class="col"><strong>Ср. время:</strong> {{ dishStats.avg_cooking_time || 0 }} мин.</div>
+      </div>
+    </div>
+  </div>
 
   <form @submit.prevent.stop="onDishAdd" class="mb-4">
     <div class="row g-2">

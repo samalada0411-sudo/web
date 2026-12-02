@@ -5,6 +5,7 @@ import axios from 'axios'
 
 const profiles = ref([])
 const profileToEdit = ref({})
+const profileStats = ref({})
 
 const roles = [
   { value: 0, label: 'Не определена' },
@@ -13,13 +14,14 @@ const roles = [
   { value: 3, label: 'Администратор' },
 ]
 
-onBeforeMount(() => {
-  
-})
-
 async function fetchProfiles() {
   const r = await axios.get('/api/profiles/')
   profiles.value = r.data
+}
+
+async function fetchProfileStats() {
+  const r = await axios.get('/api/profiles/stats/')
+  profileStats.value = r.data
 }
 
 function onEditClick(profile) {
@@ -37,20 +39,36 @@ async function onProfileUpdate() {
     bonus_points: Number(profileToEdit.value.bonus_points) || 0,
   })
   await fetchProfiles()
+  await fetchProfileStats()
   profileToEdit.value = {}
 }
 
 async function onRemoveClick(profile) {
   await axios.delete(`/api/profiles/${profile.id}/`)
   await fetchProfiles()
+  await fetchProfileStats()
 }
 
-onBeforeMount(fetchProfiles)
+onBeforeMount(async () => {
+  await fetchProfiles()
+  await fetchProfileStats()
+})
 </script>
 
 <template>
   <h1>Профили</h1>
 
+  <div class="card mb-3 bg-light">
+    <div class="card-body">
+      <h5 class="card-title">Статистика по профилям</h5>
+      <div class="row">
+        <div class="col"><strong>Всего профилей:</strong> {{ profileStats.total_count || 0 }}</div>
+        <div class="col"><strong>Средний рейтинг:</strong> {{ profileStats.avg_rating || 0 }}</div>
+        <div class="col"><strong>Всего бонусов:</strong> {{ profileStats.total_bonus || 0 }}</div>
+      </div>
+    </div>
+  </div>
+  
   <table class="table table-striped">
     <thead>
       <tr>

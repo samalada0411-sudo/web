@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onBeforeMount } from 'vue'
+import { ref, onBeforeMount, computed } from 'vue'
 import axios from 'axios'
 import { storeToRefs } from 'pinia'
 import useProfileStore from '@/stores/profileStore'
@@ -21,9 +21,17 @@ const galleryRestaurant = ref(null)
 const galleryFile = ref(null)
 const galleryPreview = ref(null)
 
+const page = ref(1)
+const totalCount = ref(0)
+const pageSize = 100
+const pagesCount = computed(() => Math.ceil(totalCount.value / pageSize))
+
 async function fetchRestaurants() {
-  const r = await axios.get('/api/restaurants/')
-  restaurants.value = r.data
+  const r = await axios.get('/api/restaurants/', {
+    params: { page: page.value }
+  })
+  restaurants.value = r.data.results
+  totalCount.value = r.data.count
 }
 
 async function fetchRestaurantStats() {
@@ -114,11 +122,14 @@ async function uploadGalleryImage() {
   const formData = new FormData()
   formData.append('image', galleryFile.value.files[0])
 
+  
+
   const r = await axios.post('/api/pictures/', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
   const newPictureId = r.data.id
 
+  
   const currentIds = (galleryRestaurant.value.images || []).map(i => i.id)
   const newIds = [...currentIds, newPictureId]
 
@@ -130,6 +141,7 @@ async function uploadGalleryImage() {
   await fetchRestaurantStats()
   const updated = restaurants.value.find(r => r.id === galleryRestaurant.value.id)
   if (updated) galleryRestaurant.value = updated
+  else galleryRestaurant.value = null
   galleryFile.value.value = ''
   galleryPreview.value = null
 }
@@ -148,6 +160,7 @@ async function removeFromGallery(imageId) {
   await fetchRestaurantStats()
   const updated = restaurants.value.find(r => r.id === galleryRestaurant.value.id)
   if (updated) galleryRestaurant.value = updated
+  else galleryRestaurant.value = null
 }
 
 function openImageModal(url) {
@@ -228,6 +241,20 @@ onBeforeMount(async () => {
       </tr>
     </tbody>
   </table>
+
+  <nav v-if="pagesCount > 1">
+  <ul class="pagination justify-content-center">
+    <li class="page-item" :class="{ disabled: page === 1 }">
+      <button class="page-link" @click="page--; fetchRestaurants()">Назад</button>
+    </li>
+    <li v-for="p in pagesCount" :key="p" class="page-item" :class="{ active: page === p }">
+      <button class="page-link" @click="page = p; fetchRestaurants()">{{ p }}</button>
+    </li>
+    <li class="page-item" :class="{ disabled: page === pagesCount }">
+      <button class="page-link" @click="page++; fetchRestaurants()">Вперед</button>
+    </li>
+  </ul>
+</nav>
 
   <div class="modal fade" id="editModal" tabindex="-1">
     <div class="modal-dialog">

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onBeforeMount } from 'vue'
+import { ref, onBeforeMount, computed } from 'vue'
 import axios from 'axios'
 import { storeToRefs } from 'pinia'
 import useProfileStore from '@/stores/profileStore'
@@ -19,9 +19,17 @@ const roles = [
   { value: 3, label: 'Администратор' },
 ]
 
+const page = ref(1)
+const totalCount = ref(0)
+const pageSize = 100
+const pagesCount = computed(() => Math.ceil(totalCount.value / pageSize))
+
 async function fetchProfiles() {
-  const r = await axios.get('/api/profiles/')
-  profiles.value = r.data
+  const r = await axios.get('/api/profiles/', {
+    params: { page: page.value }
+  })
+  profiles.value = r.data.results
+  totalCount.value = r.data.count
 }
 
 async function fetchProfileStats() {
@@ -103,6 +111,20 @@ onBeforeMount(async () => {
       </tr>
     </tbody>
   </table>
+
+  <nav v-if="pagesCount > 1">
+  <ul class="pagination justify-content-center">
+    <li class="page-item" :class="{ disabled: page === 1 }">
+      <button class="page-link" @click="page--; fetchProfiles()">Назад</button>
+    </li>
+    <li v-for="p in pagesCount" :key="p" class="page-item" :class="{ active: page === p }">
+      <button class="page-link" @click="page = p; fetchProfiles()">{{ p }}</button>
+    </li>
+    <li class="page-item" :class="{ disabled: page === pagesCount }">
+      <button class="page-link" @click="page++; fetchProfiles()">Вперед</button>
+    </li>
+  </ul>
+</nav>
 
   <div class="modal fade" id="editProfileModal" tabindex="-1">
     <div class="modal-dialog">

@@ -1,6 +1,11 @@
 <script setup>
 import { ref, onBeforeMount } from 'vue'
 import axios from 'axios'
+import { storeToRefs } from 'pinia'
+import useProfileStore from '@/stores/profileStore'
+
+const profileStore = useProfileStore()
+const { userRole } = storeToRefs(profileStore)
 
 
 const profiles = ref([])

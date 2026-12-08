@@ -18,6 +18,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import path, include
+from debug_toolbar.toolbar import debug_toolbar_urls
 
 from order import views
 
@@ -36,15 +37,17 @@ router.register("restaurants", RestaurantViewset, basename="restaurant")
 router.register("dishes", DishViewset, basename="dish")
 router.register("orders", OrderViewset, basename="order")
 router.register("order-items", OrderItemViewset, basename="order-item")
-router.register("profiles", ProfileViewset, basename="profile")
+router.register("profile", ProfileViewset, basename="profile")
 router.register("pictures", PictureViewset, basename="picture")
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include(router.urls)),
-    
     path('', views.ShowOrderView.as_view()),
-]
+] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT) \
+  + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)\
+      + debug_toolbar_urls()
+
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -1,6 +1,11 @@
 <script setup>
 import { ref, onBeforeMount } from 'vue'
 import axios from 'axios'
+import { storeToRefs } from 'pinia'
+import useProfileStore from '@/stores/profileStore'
+
+const profileStore = useProfileStore()
+const { userRole } = storeToRefs(profileStore)
 
 const dishes = ref([])
 const restaurants = ref([])
@@ -123,7 +128,7 @@ onBeforeMount(async () => {
     </div>
   </div>
 
-  <form @submit.prevent.stop="onDishAdd" class="mb-4">
+  <form v-if="userRole === 3" @submit.prevent.stop="onDishAdd" class="mb-4">
     <div class="row g-2">
       <div class="col">
         <select class="form-select" v-model="dishToAdd.restaurant_id" required>
@@ -186,12 +191,12 @@ onBeforeMount(async () => {
         <td>{{ d.cooking_time }}</td>
         <td>{{ d.category }}</td>
         <td>
-          <button class="btn btn-sm btn-warning me-1"
+          <button v-if="userRole === 3" class="btn btn-sm btn-warning me-1"
                   data-bs-toggle="modal" data-bs-target="#editDishModal"
                   @click="onEditClick(d)">
             Изменить
           </button>
-          <button class="btn btn-sm btn-danger" @click="onRemoveClick(d)">Удалить</button>
+          <button v-if="userRole === 3" class="btn btn-sm btn-danger" @click="onRemoveClick(d)">Удалить</button>
         </td>
       </tr>
     </tbody>

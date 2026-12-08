@@ -1,4 +1,6 @@
-from rest_framework.viewsets import GenericViewSet
+from django.contrib.auth import authenticate, login as django_login, logout as django_logout
+from rest_framework.decorators import action
+from rest_framework.response import Response
 from rest_framework import mixins, viewsets
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from django.db.models import Avg, Count, Sum, Max, Min
@@ -25,21 +27,40 @@ class ProfileViewset(
 ):
     queryset = Profile.objects.all()
     serializer_class = ProfileSerializer
-    
-    @action(methods=['GET'], detail=False, url_path="stats")
-    def get_stats(self, *args, **kwargs):
-        stats = Profile.objects.aggregate(
-            total_count=Count('id'),
-            avg_rating=Avg('rating'),
-            total_bonus=Sum('bonus_points')
-        )
+
+    @action(detail=False, url_path="login", methods=['POST'])
+    def login(self, request, *args, **kwargs):
+        username = request.data.get('username')
+        password = request.data.get('password')
+
+        user = authenticate(username=username, password=password)
+        if user:
+            django_login(request, user)
+            return Response({
+                'success': True,
+                'user_id': user.id,
+                'username': user.username,
+                'role': user.profile.role if hasattr(user, 'profile') else None
+            }, status=200)
         
-        roles_stats = Profile.objects.values('role').annotate(count=Count('id'))
-        stats['roles'] = {item['role']: item['count'] for item in roles_stats}
-        
-        if stats['avg_rating']:
-            stats['avg_rating'] = round(float(stats['avg_rating']), 2)
-        return Response(stats)
+        return Response({'success': False, 'error': 'Неверный логин или пароль'}, status=403)
+
+    @action(detail=False, url_path="logout", methods=['POST'])
+    def logout(self, request, *args, **kwargs):
+        django_logout(request)
+        return Response({'success': True})
+
+    @action(detail=False, url_path="me", methods=['GET'])
+    def get_me(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            return Response({
+                'is_authenticated': True,
+                'id': request.user.id,
+                'username': request.user.username,
+                'role': request.user.profile.role if hasattr(request.user, 'profile') else None,
+                'phone': request.user.profile.phone if hasattr(request.user, 'profile') else None,
+            })
+        return Response({'is_authenticated': False})
 
 class PictureViewset(
     mixins.CreateModelMixin,
@@ -155,9 +176,6 @@ class OrderViewset(
             
         return Response(stats)
     
-    
-
-
 class OrderItemViewset(
     mixins.CreateModelMixin,
     mixins.RetrieveModelMixin,

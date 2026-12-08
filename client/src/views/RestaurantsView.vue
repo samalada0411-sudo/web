@@ -1,6 +1,11 @@
 <script setup>
 import { ref, onBeforeMount } from 'vue'
 import axios from 'axios'
+import { storeToRefs } from 'pinia'
+import useProfileStore from '@/stores/profileStore'
+
+const profileStore = useProfileStore()
+const { userRole } = storeToRefs(profileStore)
 
 const restaurants = ref([])
 const restaurantToAdd = ref({})
@@ -104,6 +109,7 @@ function onGalleryFileChange() {
 
 async function uploadGalleryImage() {
   if (!galleryFile.value?.files[0]) return
+  if (!galleryRestaurant.value) return 
 
   const formData = new FormData()
   formData.append('image', galleryFile.value.files[0])
@@ -122,14 +128,16 @@ async function uploadGalleryImage() {
 
   await fetchRestaurants()
   await fetchRestaurantStats()
-  galleryRestaurant.value = restaurants.value.find(r => r.id === galleryRestaurant.value.id)
-
+  const updated = restaurants.value.find(r => r.id === galleryRestaurant.value.id)
+  if (updated) galleryRestaurant.value = updated
   galleryFile.value.value = ''
   galleryPreview.value = null
 }
 
 async function removeFromGallery(imageId) {
-  const newIds = (galleryRestaurant.value.images || [])
+    if (!galleryRestaurant.value) return 
+    
+    const newIds = (galleryRestaurant.value.images || [])
     .map(i => i.id)
     .filter(id => id !== imageId)
 
@@ -138,7 +146,8 @@ async function removeFromGallery(imageId) {
   })
   await fetchRestaurants()
   await fetchRestaurantStats()
-  galleryRestaurant.value = restaurants.value.find(r => r.id === galleryRestaurant.value.id)
+  const updated = restaurants.value.find(r => r.id === galleryRestaurant.value.id)
+  if (updated) galleryRestaurant.value = updated
 }
 
 function openImageModal(url) {
@@ -165,9 +174,8 @@ onBeforeMount(async () => {
       </div>
     </div>
   </div>
-  
-  <!-- Форма добавления -->
-  <form @submit.prevent.stop="onRestaurantAdd" class="mb-4">
+ 
+  <form v-if="userRole === 3" @submit.prevent.stop="onRestaurantAdd" class="mb-4">
     <div class="row g-2">
       <div class="col"><input type="text" class="form-control" placeholder="Название" v-model="restaurantToAdd.name" required /></div>
       <div class="col"><input type="text" class="form-control" placeholder="Адрес" v-model="restaurantToAdd.address" required /></div>
@@ -212,16 +220,15 @@ onBeforeMount(async () => {
           </button>
         </td>
         <td>
-          <button class="btn btn-sm btn-warning me-1"
+          <button v-if="userRole === 3" class="btn btn-sm btn-warning me-1"
                   data-bs-toggle="modal" data-bs-target="#editModal"
                   @click="onEditClick(r)">Изменить</button>
-          <button class="btn btn-sm btn-danger" @click="onRemoveClick(r)">Удалить</button>
+          <button v-if="userRole === 3" class="btn btn-sm btn-danger" @click="onRemoveClick(r)">Удалить</button>
         </td>
       </tr>
     </tbody>
   </table>
 
-  <!-- рдактирование ресторана -->
   <div class="modal fade" id="editModal" tabindex="-1">
     <div class="modal-dialog">
       <div class="modal-content">
@@ -261,7 +268,7 @@ onBeforeMount(async () => {
                  class="position-relative">
               <img :src="img.image" style="height: 120px; cursor: pointer;"
                    @click="openImageModal(img.image)" />
-              <button class="btn btn-sm btn-danger position-absolute top-0 end-0"
+              <button v-if="userRole === 3" class="btn btn-sm btn-danger position-absolute top-0 end-0"
                       @click="removeFromGallery(img.id)">×</button>
             </div>
             <div v-if="!galleryRestaurant?.images?.length" class="text-muted">
@@ -270,14 +277,14 @@ onBeforeMount(async () => {
           </div>
 
           <!-- Загрузка -->
-          <div class="mb-2">
+          <div v-if="userRole === 3" class="mb-2">
             <input type="file" class="form-control" ref="galleryFile"
                    @change="onGalleryFileChange" />
           </div>
           <div v-if="galleryPreview" class="mb-2">
             <img :src="galleryPreview" style="max-height: 120px;" />
           </div>
-          <button class="btn btn-primary" @click="uploadGalleryImage">
+          <button v-if="userRole === 3"class="btn btn-primary" @click="uploadGalleryImage">
             Загрузить в альбом
           </button>
 

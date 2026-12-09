@@ -6,6 +6,7 @@ import useProfileStore from '@/stores/profileStore'
 
 const profileStore = useProfileStore()
 const { userRole } = storeToRefs(profileStore)
+const loading = ref(true)
 
 const orders = ref([])
 const restaurants = ref([])
@@ -32,21 +33,22 @@ const pageSize = 100
 const pagesCount = computed(() => Math.ceil(totalCount.value / pageSize))
 
 async function fetchOrders() {
-  const r = await axios.get('/api/orders/', {
-    params: { page: page.value }
-  })
-  orders.value = r.data.results
+  const r = await axios.get('/api/orders/', { params: { page: page.value } })
+  const data = r.data.results || r.data
+  orders.value = data.filter(o => o !== null && o !== undefined)
   totalCount.value = r.data.count
 }
 
 async function fetchRestaurants() {
   const r = await axios.get('/api/restaurants/')
-  restaurants.value = r.data
+  const data = r.data.results || r.data
+  restaurants.value = data.filter(r => r !== null && r !== undefined)
 }
 
 async function fetchOrderStats() {
   const r = await axios.get('/api/orders/stats/')
   orderStats.value = r.data
+  loading.value = false
 }
 
 
@@ -96,7 +98,7 @@ onBeforeMount(async () => {
 <template>
   <h1>Заказы</h1>
 
-  <div class="card mb-3 bg-light">
+  <div class="card mb-3 bg-light" v-if="!loading">
     <div class="card-body">
       <h5 class="card-title">Статистика по заказам</h5>
       <div class="row">

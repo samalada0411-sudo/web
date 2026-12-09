@@ -6,7 +6,7 @@ import useProfileStore from '@/stores/profileStore'
 
 const profileStore = useProfileStore()
 const { userRole } = storeToRefs(profileStore)
-
+const loading = ref(true)
 
 const items = ref([])
 const dishes = ref([])
@@ -30,17 +30,20 @@ async function fetchItems() {
 
 async function fetchDishes() {
   const r = await axios.get('/api/dishes/')
-  dishes.value = r.data
+  const data = r.data.results || r.data
+  dishes.value = data.filter(d => d !== null && d !== undefined) 
 }
 
 async function fetchOrders() {
   const r = await axios.get('/api/orders/')
-  orders.value = r.data
+  const data = r.data.results || r.data
+  orders.value = data.filter(o => o !== null && o !== undefined)
 }
 
 async function fetchItemStats() {
   const r = await axios.get('/api/order-items/stats/')
   itemStats.value = r.data
+  loading.value = false
 }
 
 async function onItemAdd() {
@@ -89,7 +92,7 @@ onBeforeMount(async () => {
 <template>
   <h1>Позиции заказов</h1>
 
-  <div class="card mb-3 bg-light">
+  <div class="card mb-3 bg-light" v-if="!loading">
     <div class="card-body">
       <h5 class="card-title">Статистика по позициям</h5>
       <div class="row">

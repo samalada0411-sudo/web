@@ -61,6 +61,20 @@ class ProfileViewset(
                 'phone': request.user.profile.phone if hasattr(request.user, 'profile') else None,
             })
         return Response({'is_authenticated': False})
+    
+    @action(methods=['GET'], detail=False, url_path="stats", pagination_class=None)
+    def get_stats(self, *args, **kwargs):
+        stats = Profile.objects.aggregate(
+            total_count=Count('id'),
+            avg_rating=Avg('rating'),
+            total_bonus=Sum('bonus_points')
+        )
+        roles_stats = Profile.objects.values('role').annotate(count=Count('id'))
+        stats['roles'] = {item['role']: item['count'] for item in roles_stats}
+        
+        if stats['avg_rating']:
+            stats['avg_rating'] = round(float(stats['avg_rating']), 2)
+        return Response(stats)
 
 class PictureViewset(
     mixins.CreateModelMixin,
@@ -86,7 +100,7 @@ class RestaurantViewset(
     serializer_class = RestaurantSerializer
     parser_classes = (MultiPartParser, FormParser, JSONParser)
     
-    @action(methods=['GET'], detail=False, url_path="stats")
+    @action(methods=['GET'], detail=False, url_path="stats", pagination_class = None)
     def get_stats(self, *args, **kwargs):
         stats = Restaurant.objects.aggregate(
             total_count=Count('id'),
@@ -112,7 +126,7 @@ class DishViewset(
     queryset = Dish.objects.all()
     serializer_class = DishSerializer
     
-    @action(methods=['GET'], detail=False, url_path="stats")
+    @action(methods=['GET'], detail=False, url_path="stats", pagination_class = None)
     def get_stats(self, *args, **kwargs):
         stats = Dish.objects.aggregate(
             total_count=Count('id'),
@@ -159,7 +173,7 @@ class OrderViewset(
 
         return qs.filter(customer=user)
     
-    @action(methods=['GET'], detail=False, url_path="stats")
+    @action(methods=['GET'], detail=False, url_path="stats", pagination_class = None)
     def get_stats(self, *args, **kwargs):
         stats = Order.objects.aggregate(
             total_count=Count('id'),
@@ -187,7 +201,7 @@ class OrderItemViewset(
     queryset = OrderItem.objects.all()
     serializer_class = OrderItemSerializer
     
-    @action(methods=['GET'], detail=False, url_path="stats")
+    @action(methods=['GET'], detail=False, url_path="stats", pagination_class = None)
     def get_stats(self, *args, **kwargs):
         stats = OrderItem.objects.aggregate(
             total_count=Count('id'),

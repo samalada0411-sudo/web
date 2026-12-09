@@ -4,6 +4,7 @@ import axios from 'axios'
 import { storeToRefs } from 'pinia'
 import useProfileStore from '@/stores/profileStore'
 
+const loading = ref(true)
 const profileStore = useProfileStore()
 const { userRole } = storeToRefs(profileStore)
 
@@ -42,6 +43,7 @@ async function fetchRestaurants() {
 async function fetchDishStats() {
   const r = await axios.get('/api/dishes/stats/')
   dishStats.value = r.data
+  loading.value = false
 }
 
 function onAddPictureChange() {
@@ -118,14 +120,14 @@ async function onRemoveClick(dish) {
 
 onBeforeMount(async () => {
   await fetchDishes()
-  await fetchRestaurants()
+  await fetchDishStats()
 })
 </script>
 
 <template>
   <h1>Блюда</h1>
   
-  <div class="card mb-3 bg-light">
+  <div class="card mb-3 bg-light" v-if="!loading">
     <div class="card-body">
       <h5 class="card-title">Статистика по блюдам</h5>
       <div class="row">

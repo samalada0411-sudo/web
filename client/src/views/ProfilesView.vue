@@ -6,9 +6,10 @@ import useProfileStore from '@/stores/profileStore'
 
 const profileStore = useProfileStore()
 const { userRole } = storeToRefs(profileStore)
+const loading = ref(true)
 
 
-const profiles = ref([])
+const profile = ref([])
 const profileToEdit = ref({})
 const profileStats = ref({})
 
@@ -25,16 +26,17 @@ const pageSize = 100
 const pagesCount = computed(() => Math.ceil(totalCount.value / pageSize))
 
 async function fetchProfiles() {
-  const r = await axios.get('/api/profiles/', {
+  const r = await axios.get('/api/profile/', {
     params: { page: page.value }
   })
-  profiles.value = r.data.results
+  profile.value = r.data.results
   totalCount.value = r.data.count
 }
 
 async function fetchProfileStats() {
-  const r = await axios.get('/api/profiles/stats/')
+  const r = await axios.get('/api/profile/stats/')
   profileStats.value = r.data
+  loading.value = false
 }
 
 function onEditClick(profile) {
@@ -43,7 +45,7 @@ function onEditClick(profile) {
 
 async function onProfileUpdate() {
   const id = profileToEdit.value.id
-  await axios.patch(`/api/profiles/${id}/`, {
+  await axios.patch(`/api/profile/${id}/`, {
     role: Number(profileToEdit.value.role),
     phone: profileToEdit.value.phone,
     default_address: profileToEdit.value.default_address,
@@ -57,7 +59,7 @@ async function onProfileUpdate() {
 }
 
 async function onRemoveClick(profile) {
-  await axios.delete(`/api/profiles/${profile.id}/`)
+  await axios.delete(`/api/profile/${profile.id}/`)
   await fetchProfiles()
   await fetchProfileStats()
 }
@@ -71,7 +73,7 @@ onBeforeMount(async () => {
 <template>
   <h1>Профили</h1>
 
-  <div class="card mb-3 bg-light">
+  <div class="card mb-3 bg-light" v-if="!loading">
     <div class="card-body">
       <h5 class="card-title">Статистика по профилям</h5>
       <div class="row">
@@ -94,7 +96,7 @@ onBeforeMount(async () => {
       </tr>
     </thead>
     <tbody>
-      <tr v-for="p in profiles" :key="p.id">
+      <tr v-for="p in profile" :key="p.id">
         <td>{{ p.id }}</td>
         <td>{{ p.user }}</td>
         <td>

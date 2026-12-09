@@ -6,6 +6,7 @@ import useProfileStore from '@/stores/profileStore'
 
 const profileStore = useProfileStore()
 const { userRole } = storeToRefs(profileStore)
+const loading = ref(true)
 
 const restaurants = ref([])
 const restaurantToAdd = ref({})
@@ -37,6 +38,7 @@ async function fetchRestaurants() {
 async function fetchRestaurantStats() {
   const r = await axios.get('/api/restaurants/stats/')
   restaurantStats.value = r.data
+  loading.value = false
 }
 
 function onAddPictureChange() {
@@ -176,7 +178,7 @@ onBeforeMount(async () => {
 <template>
   <h1>Рестораны</h1>
 
-  <div class="card mb-3 bg-light">
+  <div class="card mb-3 bg-light" v-if="!loading">
     <div class="card-body">
       <h5 class="card-title">Статистика по ресторанам</h5>
       <div class="row">

@@ -3,7 +3,9 @@ import { ref, onBeforeMount, computed } from 'vue'
 import axios from 'axios'
 import { storeToRefs } from 'pinia'
 import useProfileStore from '@/stores/profileStore'
+import useCartStore from '@/stores/cartStore'
 
+const cartStore = useCartStore()
 const loading = ref(true)
 const profileStore = useProfileStore()
 const { userRole } = storeToRefs(profileStore)
@@ -29,6 +31,7 @@ const pagesCount = computed(() => {
 
 const filterNames = ref([])
 const filterCategories = ref([])
+const filterRestaurants = ref([])
 
 const uniqueNames = computed(() => [...new Set(dishes.value.map(d => d.name))])
 
@@ -38,8 +41,20 @@ const filteredDishes = computed(() => {
   return dishes.value.filter(d => {
     const nameOk = filterNames.value.length === 0 || filterNames.value.includes(d.name)
     const catOk = filterCategories.value.length === 0 || filterCategories.value.includes(d.category)
-    return nameOk && catOk
+    const restOk = filterRestaurants.value.length === 0 || filterRestaurants.value.includes(d.restaurant?.name)
+    return nameOk && catOk && restOk
   })
+})
+
+function toggleFilter(list, value) {
+  const idx = list.indexOf(value)
+  if (idx === -1) list.push(value)
+  else list.splice(idx, 1)
+}
+
+const uniqueRestaurants = computed(() => {
+  const names = dishes.value.map(d => d.restaurant?.name).filter(Boolean)
+  return [...new Set(names)]
 })
 
 async function fetchDishes() {
@@ -136,6 +151,7 @@ async function onRemoveClick(dish) {
 onBeforeMount(async () => {
   await fetchDishes()
   await fetchDishStats()
+  await fetchRestaurants()
 })
 </script>
 
@@ -196,7 +212,20 @@ onBeforeMount(async () => {
     <thead>
     <tr>
         <th>ID</th>
-        <th>Ресторан</th>
+        <th>
+            Ресторан
+            <div class="dropdown d-inline-block ms-1">
+                <button class="btn btn-sm btn-link p-0" data-bs-toggle="dropdown">▼</button>
+                <ul class="dropdown-menu">
+                <li v-for="r in uniqueRestaurants" :key="r" class="dropdown-item">
+                    <input type="checkbox" class="form-check-input me-1"
+                        :checked="filterRestaurants.includes(r)"
+                        @change="toggleFilter(filterRestaurants, r)" />
+                    {{ r }}
+                </li>
+                </ul>
+            </div>
+        </th>
         <th>
         Название
         <div class="dropdown d-inline-block ms-1">
@@ -244,6 +273,12 @@ onBeforeMount(async () => {
         <td>{{ d.cooking_time }}</td>
         <td>{{ d.category }}</td>
         <td>
+        <td>
+            <button v-if="userRole === 1" class="btn btn-sm btn-success"
+                    @click="cartStore.addToCart(d)">
+                В корзину
+            </button>
+        </td>
           <button v-if="userRole === 3" class="btn btn-sm btn-warning me-1"
                   data-bs-toggle="modal" data-bs-target="#editDishModal"
                   @click="onEditClick(d)">

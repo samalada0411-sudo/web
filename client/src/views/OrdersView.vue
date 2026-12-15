@@ -28,10 +28,12 @@ const paymentMethods = [
 ]
 
 const filterStatuses = ref([])
-const filterAddresses = ref([])
+const filterClients = ref([])
+const filterRestaurants = ref([])
 
 const uniqueStatuses = computed(() => [...new Set(orders.value.map(o => o.status))])
-const uniqueAddresses = computed(() => [...new Set(orders.value.map(o => o.delivery_address))])
+const uniqueClients = computed(() => [...new Set(orders.value.map(o => o.customer))])
+const uniqueRestaurants = computed(() => [...new Set(orders.value.map(o => o.restaurant?.name).filter(Boolean))])
 
 function toggleFilter(list, value) {
   const idx = list.indexOf(value)
@@ -42,8 +44,9 @@ function toggleFilter(list, value) {
 const filteredOrders = computed(() => {
   return orders.value.filter(o => {
     const statusOk = filterStatuses.value.length === 0 || filterStatuses.value.includes(o.status)
-    const addressOk = filterAddresses.value.length === 0 || filterAddresses.value.includes(o.delivery_address)
-    return statusOk && addressOk
+    const clientOk = filterClients.value.length === 0 || filterClients.value.includes(o.customer)
+    const restOk = filterRestaurants.value.length === 0 || filterRestaurants.value.includes(o.restaurant?.name)
+    return statusOk && clientOk && restOk
   })
 })
 
@@ -169,40 +172,53 @@ onBeforeMount(async () => {
 
   <table class="table table-striped">
     <thead>
-        <tr>
-            <th>ID</th>
-            <th>Ресторан</th>
-            <th>Клиент</th>
-            <th>
-            Адрес
+       <tr>
+        <th>ID</th>
+        <th>
+            Ресторан
             <div class="dropdown d-inline-block ms-1">
-                <button class="btn btn-sm btn-link p-0" data-bs-toggle="dropdown">▼</button>
-                <ul class="dropdown-menu">
-                <li v-for="a in uniqueAddresses" :key="a" class="dropdown-item">
-                    <input type="checkbox" class="form-check-input me-1"
-                        :checked="filterAddresses.includes(a)"
-                        @change="toggleFilter(filterAddresses, a)" />
-                    {{ a }}
+            <button class="btn btn-sm btn-link p-0" data-bs-toggle="dropdown">▼</button>
+            <ul class="dropdown-menu">
+                <li v-for="r in uniqueRestaurants" :key="r" class="dropdown-item">
+                <input type="checkbox" class="form-check-input me-1"
+                        :checked="filterRestaurants.includes(r)"
+                        @change="toggleFilter(filterRestaurants, r)" />
+                {{ r }}
                 </li>
-                </ul>
+            </ul>
             </div>
-            </th>
-            <th>
+        </th>
+        <th>
+            Клиент
+            <div class="dropdown d-inline-block ms-1">
+            <button class="btn btn-sm btn-link p-0" data-bs-toggle="dropdown">▼</button>
+            <ul class="dropdown-menu">
+                <li v-for="c in uniqueClients" :key="c" class="dropdown-item">
+                <input type="checkbox" class="form-check-input me-1"
+                        :checked="filterClients.includes(c)"
+                        @change="toggleFilter(filterClients, c)" />
+                {{ c }}
+                </li>
+            </ul>
+            </div>
+        </th>
+        <th>Адрес</th>
+        <th>
             Статус
             <div class="dropdown d-inline-block ms-1">
-                <button class="btn btn-sm btn-link p-0" data-bs-toggle="dropdown">▼</button>
-                <ul class="dropdown-menu">
+            <button class="btn btn-sm btn-link p-0" data-bs-toggle="dropdown">▼</button>
+            <ul class="dropdown-menu">
                 <li v-for="s in uniqueStatuses" :key="s" class="dropdown-item">
-                    <input type="checkbox" class="form-check-input me-1"
+                <input type="checkbox" class="form-check-input me-1"
                         :checked="filterStatuses.includes(s)"
                         @change="toggleFilter(filterStatuses, s)" />
-                    {{ s }}
+                {{ s }}
                 </li>
-                </ul>
+            </ul>
             </div>
-            </th>
-            <th>Сумма</th>
-            <th></th>
+        </th>
+        <th>Сумма</th>
+        <th></th>
         </tr>
     </thead>
     <tbody>

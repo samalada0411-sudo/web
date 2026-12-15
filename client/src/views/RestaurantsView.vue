@@ -231,7 +231,7 @@ onBeforeMount(async () => {
 
   <!-- Таблица -->
   <table class="table table-striped align-middle">
-    <thead>
+   <thead>
     <tr>
         <th>ID</th>
         <th>Главное фото</th>
@@ -265,33 +265,34 @@ onBeforeMount(async () => {
         </div>
         </th>
         <th>Альбом</th>
-        <th></th>
+        <th> </th>
     </tr>
     </thead>
     <tbody>
-      <tr v-for="r in filteredRestaurants" :key="r.id">
+    <tr v-for="r in filteredRestaurants" :key="r.id">
         <td>{{ r.id }}</td>
         <td>
-          <img v-if="r.image" :src="r.image" style="max-height: 60px; cursor: pointer;"
-               @click="openImageModal(r.image)" />
-          <span v-else>—</span>
+        <img v-if="r.image" :src="r.image" style="max-height: 60px; cursor: pointer;"
+            @click="openImageModal(r.image)" />
+        <span v-else>—</span>
         </td>
         <td>{{ r.name }}</td>
         <td>{{ r.address }}</td>
+        <td>{{ r.cuisine_type }}</td>
         <td>
-          <button class="btn btn-sm btn-info"
-                  data-bs-toggle="modal" data-bs-target="#galleryModal"
-                  @click="openGallery(r)">
+        <button class="btn btn-sm btn-info"
+                data-bs-toggle="modal" data-bs-target="#galleryModal"
+                @click="openGallery(r)">
             Альбом ({{ r.images?.length || 0 }})
-          </button>
+        </button>
         </td>
         <td>
-          <button v-if="userRole === 3" class="btn btn-sm btn-warning me-1"
-                  data-bs-toggle="modal" data-bs-target="#editModal"
-                  @click="onEditClick(r)">Изменить</button>
-          <button v-if="userRole === 3" class="btn btn-sm btn-danger" @click="onRemoveClick(r)">Удалить</button>
+        <button v-if="userRole === 3" class="btn btn-sm btn-warning me-1"
+                data-bs-toggle="modal" data-bs-target="#editModal"
+                @click="onEditClick(r)">Изменить</button>
+        <button v-if="userRole === 3" class="btn btn-sm btn-danger" @click="onRemoveClick(r)">Удалить</button>
         </td>
-      </tr>
+    </tr>
     </tbody>
   </table>
 

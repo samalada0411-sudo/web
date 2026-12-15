@@ -34,6 +34,10 @@ async function onLogoutButtonClick() {
                         <router-link class="nav-link" to="/dishes">Блюда</router-link>
                     </li>
 
+                    <li class="nav-item" v-if="userRole === 1">
+                        <router-link class="nav-link" to="/cart">Корзина</router-link>
+                    </li>
+
                     <li class="nav-item" v-if="userRole === 1 || userRole === 3">
                         <router-link class="nav-link" to="/orders">Мои заказы</router-link>
                     </li>

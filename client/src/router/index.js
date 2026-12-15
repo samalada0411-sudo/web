@@ -4,6 +4,7 @@ import OrdersView from '@/views/OrdersView.vue'
 import OrderItemsView from '@/views/OrderItemsView.vue'
 import ProfilesView from '@/views/ProfilesView.vue'
 import LoginView from '@/views/LoginView.vue'
+import CartView from '@/views/CartView.vue'
 import { createRouter, createWebHistory } from 'vue-router'
 
 const router = createRouter({
@@ -12,34 +13,39 @@ const router = createRouter({
   linkExactActiveClass: 'active-exact',
   routes: [
     {
-      path: "/",
-      redirect: "/restaurants"
+        path: "/",
+        redirect: "/restaurants"
     },
     {
-      path: "/restaurants",
-      component: RestaurantsView
+        path: "/restaurants",
+        component: RestaurantsView
     },
     {
-      path: "/dishes",
-      component: DishesView
+        path: "/dishes",
+        component: DishesView
     },
     {
-      path: "/orders",
-      component: OrdersView,
-      meta: { requiresAuth: true} 
+        path: "/orders",
+        component: OrdersView,
+        meta: { requiresAuth: true} 
     },
     {
-      path: "/order-items",
-      component: OrderItemsView,
-      meta: { requiresAuth: true}
+        path: "/order-items",
+        component: OrderItemsView,
+        meta: { requiresAuth: true}
     },
     {
-      path: "/profiles",
-      component: ProfilesView,
-      meta: { requiresAuth: true}
+        path: "/profiles",
+        component: ProfilesView,
+        meta: { requiresAuth: true}
     },
-    { path: '/login',
-      component: LoginView 
+    { 
+        path: '/login',
+        component: LoginView 
+    },
+    { 
+        path: '/cart', 
+        component: CartView 
     },
   ],
 })

@@ -20,6 +20,26 @@ const totalCount = ref(0)
 const pageSize = 100
 const pagesCount = computed(() => Math.ceil(totalCount.value / pageSize))
 
+const filterOrders = ref([])
+const filterDishes = ref([])
+
+const uniqueOrders = computed(() => [...new Set(items.value.map(i => i.order))])
+const uniqueDishes = computed(() => [...new Set(items.value.map(i => i.dish?.name).filter(Boolean))])
+
+function toggleFilter(list, value) {
+  const idx = list.indexOf(value)
+  if (idx === -1) list.push(value)
+  else list.splice(idx, 1)
+}
+
+const filteredItems = computed(() => {
+  return items.value.filter(i => {
+    const orderOk = filterOrders.value.length === 0 || filterOrders.value.includes(i.order)
+    const dishOk = filterDishes.value.length === 0 || (i.dish && filterDishes.value.includes(i.dish.name))
+    return orderOk && dishOk
+  })
+})
+
 async function fetchItems() {
   const r = await axios.get('/api/order-items/', {
     params: { page: page.value }
@@ -135,17 +155,43 @@ onBeforeMount(async () => {
 
   <table class="table table-striped">
     <thead>
-      <tr>
-        <th>ID</th>
-        <th>Заказ</th>
-        <th>Блюдо</th>
-        <th>Кол-во</th>
-        <th>Цена</th>
-        <th></th>
-      </tr>
+        <tr>
+            <th>ID</th>
+            <th>
+            Заказ
+            <div class="dropdown d-inline-block ms-1">
+                <button class="btn btn-sm btn-link p-0" data-bs-toggle="dropdown">▼</button>
+                <ul class="dropdown-menu">
+                <li v-for="o in uniqueOrders" :key="o" class="dropdown-item">
+                    <input type="checkbox" class="form-check-input me-1"
+                        :checked="filterOrders.includes(o)"
+                        @change="toggleFilter(filterOrders, o)" />
+                    Заказ #{{ o }}
+                </li>
+                </ul>
+            </div>
+            </th>
+            <th>
+            Блюдо
+            <div class="dropdown d-inline-block ms-1">
+                <button class="btn btn-sm btn-link p-0" data-bs-toggle="dropdown">▼</button>
+                <ul class="dropdown-menu">
+                <li v-for="d in uniqueDishes" :key="d" class="dropdown-item">
+                    <input type="checkbox" class="form-check-input me-1"
+                        :checked="filterDishes.includes(d)"
+                        @change="toggleFilter(filterDishes, d)" />
+                    {{ d }}
+                </li>
+                </ul>
+            </div>
+            </th>
+            <th>Кол-во</th>
+            <th>Цена</th>
+            <th></th>
+        </tr>
     </thead>
     <tbody>
-      <tr v-for="i in items" :key="i.id">
+      <tr v-for="i in filteredItems" :key="i.id">
         <td>{{ i.id }}</td>
         <td>#{{ i.order }}</td>
         <td>{{ i.dish ? i.dish.name : '—' }}</td>

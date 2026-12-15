@@ -27,6 +27,21 @@ const pagesCount = computed(() => {
   return Math.ceil(totalCount.value / pageSize)
 })
 
+const filterNames = ref([])
+const filterCategories = ref([])
+
+const uniqueNames = computed(() => [...new Set(dishes.value.map(d => d.name))])
+
+const uniqueCategories = computed(() => [...new Set(dishes.value.map(d => d.category))])
+
+const filteredDishes = computed(() => {
+  return dishes.value.filter(d => {
+    const nameOk = filterNames.value.length === 0 || filterNames.value.includes(d.name)
+    const catOk = filterCategories.value.length === 0 || filterCategories.value.includes(d.category)
+    return nameOk && catOk
+  })
+})
+
 async function fetchDishes() {
   const r = await axios.get('/api/dishes/', {
     params: { page: page.value }
@@ -179,19 +194,45 @@ onBeforeMount(async () => {
 
   <table class="table table-striped">
     <thead>
-      <tr>
+    <tr>
         <th>ID</th>
         <th>Ресторан</th>
-        <th>Название</th>
+        <th>
+        Название
+        <div class="dropdown d-inline-block ms-1">
+            <button class="btn btn-sm btn-link p-0" data-bs-toggle="dropdown">▼</button>
+            <ul class="dropdown-menu">
+            <li v-for="name in uniqueNames" :key="name" class="dropdown-item">
+                <input type="checkbox" class="form-check-input me-1"
+                    :checked="filterNames.includes(name)"
+                    @change="toggleFilter(filterNames, name)" />
+                {{ name }}
+            </li>
+            </ul>
+        </div>
+        </th>
         <th>Фото</th>
         <th>Цена</th>
         <th>Мин.</th>
-        <th>Категория</th>
+        <th>
+        Категория
+        <div class="dropdown d-inline-block ms-1">
+            <button class="btn btn-sm btn-link p-0" data-bs-toggle="dropdown">▼</button>
+            <ul class="dropdown-menu">
+            <li v-for="c in uniqueCategories" :key="c" class="dropdown-item">
+                <input type="checkbox" class="form-check-input me-1"
+                    :checked="filterCategories.includes(c)"
+                    @change="toggleFilter(filterCategories, c)" />
+                {{ c }}
+            </li>
+            </ul>
+        </div>
+        </th>
         <th></th>
-      </tr>
+    </tr>
     </thead>
     <tbody>
-      <tr v-for="d in dishes" :key="d.id">
+      <tr v-for="d in filteredDishes" :key="d.id">
         <td>{{ d.id }}</td>
         <td>{{ d.restaurant ? d.restaurant.name : '—' }}</td>
         <td>{{ d.name }}</td>

@@ -27,6 +27,26 @@ const paymentMethods = [
   { value: 'CCOURIER', label: 'Картой курьеру' },
 ]
 
+const filterStatuses = ref([])
+const filterAddresses = ref([])
+
+const uniqueStatuses = computed(() => [...new Set(orders.value.map(o => o.status))])
+const uniqueAddresses = computed(() => [...new Set(orders.value.map(o => o.delivery_address))])
+
+function toggleFilter(list, value) {
+  const idx = list.indexOf(value)
+  if (idx === -1) list.push(value)
+  else list.splice(idx, 1)
+}
+
+const filteredOrders = computed(() => {
+  return orders.value.filter(o => {
+    const statusOk = filterStatuses.value.length === 0 || filterStatuses.value.includes(o.status)
+    const addressOk = filterAddresses.value.length === 0 || filterAddresses.value.includes(o.delivery_address)
+    return statusOk && addressOk
+  })
+})
+
 const page = ref(1)
 const totalCount = ref(0)
 const pageSize = 100
@@ -149,18 +169,44 @@ onBeforeMount(async () => {
 
   <table class="table table-striped">
     <thead>
-      <tr>
-        <th>ID</th>
-        <th>Ресторан</th>
-        <th>Клиент</th>
-        <th>Адрес</th>
-        <th>Статус</th>
-        <th>Сумма</th>
-        <th></th>
-      </tr>
+        <tr>
+            <th>ID</th>
+            <th>Ресторан</th>
+            <th>Клиент</th>
+            <th>
+            Адрес
+            <div class="dropdown d-inline-block ms-1">
+                <button class="btn btn-sm btn-link p-0" data-bs-toggle="dropdown">▼</button>
+                <ul class="dropdown-menu">
+                <li v-for="a in uniqueAddresses" :key="a" class="dropdown-item">
+                    <input type="checkbox" class="form-check-input me-1"
+                        :checked="filterAddresses.includes(a)"
+                        @change="toggleFilter(filterAddresses, a)" />
+                    {{ a }}
+                </li>
+                </ul>
+            </div>
+            </th>
+            <th>
+            Статус
+            <div class="dropdown d-inline-block ms-1">
+                <button class="btn btn-sm btn-link p-0" data-bs-toggle="dropdown">▼</button>
+                <ul class="dropdown-menu">
+                <li v-for="s in uniqueStatuses" :key="s" class="dropdown-item">
+                    <input type="checkbox" class="form-check-input me-1"
+                        :checked="filterStatuses.includes(s)"
+                        @change="toggleFilter(filterStatuses, s)" />
+                    {{ s }}
+                </li>
+                </ul>
+            </div>
+            </th>
+            <th>Сумма</th>
+            <th></th>
+        </tr>
     </thead>
     <tbody>
-      <tr v-for="o in orders" :key="o.id">
+      <tr v-for="o in filteredOrders" :key="o.id">
         <td>{{ o.id }}</td>
         <td>{{ o.restaurant ? o.restaurant.name : '—' }}</td>
         <td>{{ o.customer }}</td>

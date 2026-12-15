@@ -25,6 +25,26 @@ const totalCount = ref(0)
 const pageSize = 100
 const pagesCount = computed(() => Math.ceil(totalCount.value / pageSize))
 
+const filterRoles = ref([])
+const filterPhones = ref([])
+
+const uniqueRoles = computed(() => [...new Set(profile.value.map(p => p.role))])
+const uniquePhones = computed(() => [...new Set(profile.value.map(p => p.phone).filter(Boolean))])
+
+function toggleFilter(list, value) {
+  const idx = list.indexOf(value)
+  if (idx === -1) list.push(value)
+  else list.splice(idx, 1)
+}
+
+const filteredProfiles = computed(() => {
+  return profile.value.filter(p => {
+    const roleOk = filterRoles.value.length === 0 || filterRoles.value.includes(p.role)
+    const phoneOk = filterPhones.value.length === 0 || filterPhones.value.includes(p.phone)
+    return roleOk && phoneOk
+  })
+})
+
 async function fetchProfiles() {
   const r = await axios.get('/api/profile/', {
     params: { page: page.value }
@@ -86,17 +106,43 @@ onBeforeMount(async () => {
   
   <table class="table table-striped">
     <thead>
-      <tr>
-        <th>ID</th>
-        <th>Пользователь</th>
-        <th>Роль</th>
-        <th>Телефон</th>
-        <th>Бонусы</th>
-        <th></th>
-      </tr>
+        <tr>
+            <th>ID</th>
+            <th>Пользователь</th>
+            <th>
+            Роль
+            <div class="dropdown d-inline-block ms-1">
+                <button class="btn btn-sm btn-link p-0" data-bs-toggle="dropdown">▼</button>
+                <ul class="dropdown-menu">
+                <li v-for="r in uniqueRoles" :key="r" class="dropdown-item">
+                    <input type="checkbox" class="form-check-input me-1"
+                        :checked="filterRoles.includes(r)"
+                        @change="toggleFilter(filterRoles, r)" />
+                    {{ roles.find(x => x.value === r)?.label || r }}
+                </li>
+                </ul>
+            </div>
+            </th>
+            <th>
+            Телефон
+            <div class="dropdown d-inline-block ms-1">
+                <button class="btn btn-sm btn-link p-0" data-bs-toggle="dropdown">▼</button>
+                <ul class="dropdown-menu">
+                <li v-for="p in uniquePhones" :key="p" class="dropdown-item">
+                    <input type="checkbox" class="form-check-input me-1"
+                        :checked="filterPhones.includes(p)"
+                        @change="toggleFilter(filterPhones, p)" />
+                    {{ p }}
+                </li>
+                </ul>
+            </div>
+            </th>
+            <th>Бонусы</th>
+            <th></th>
+        </tr>
     </thead>
     <tbody>
-      <tr v-for="p in profile" :key="p.id">
+      <tr v-for="p in filteredProfiles" :key="p.id">
         <td>{{ p.id }}</td>
         <td>{{ p.user }}</td>
         <td>

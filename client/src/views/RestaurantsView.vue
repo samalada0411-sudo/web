@@ -18,6 +18,14 @@ const addPreview = ref(null)
 const editPreview = ref(null)
 const modalImage = ref(null)
 
+// Фильтры
+const filterNames = ref([])
+const filterCuisines = ref([])
+
+// Уникальные значения для списков
+const uniqueNames = computed(() => [...new Set(restaurants.value.map(r => r.name))])
+const uniqueCuisines = computed(() => [...new Set(restaurants.value.map(r => r.cuisine_type))])
+
 const galleryRestaurant = ref(null)
 const galleryFile = ref(null)
 const galleryPreview = ref(null)
@@ -169,6 +177,22 @@ function openImageModal(url) {
   modalImage.value = url
 }
 
+// Функция переключения галочки
+function toggleFilter(list, value) {
+  const idx = list.indexOf(value)
+  if (idx === -1) list.push(value)
+  else list.splice(idx, 1)
+}
+
+// Отфильтрованный список
+const filteredRestaurants = computed(() => {
+  return restaurants.value.filter(r => {
+    const nameOk = filterNames.value.length === 0 || filterNames.value.includes(r.name)
+    const cuisineOk = filterCuisines.value.length === 0 || filterCuisines.value.includes(r.cuisine_type)
+    return nameOk && cuisineOk
+  })
+})
+
 onBeforeMount(async () => {
   await fetchRestaurants()
   await fetchRestaurantStats()
@@ -208,17 +232,44 @@ onBeforeMount(async () => {
   <!-- Таблица -->
   <table class="table table-striped align-middle">
     <thead>
-      <tr>
+    <tr>
         <th>ID</th>
         <th>Главное фото</th>
-        <th>Название</th>
+        <th>
+        Название
+        <div class="dropdown d-inline-block ms-1">
+            <button class="btn btn-sm btn-link p-0" data-bs-toggle="dropdown">▼</button>
+            <ul class="dropdown-menu">
+            <li v-for="name in uniqueNames" :key="name" class="dropdown-item">
+                <input type="checkbox" class="form-check-input me-1"
+                    :checked="filterNames.includes(name)"
+                    @change="toggleFilter(filterNames, name)" />
+                {{ name }}
+            </li>
+            </ul>
+        </div>
+        </th>
         <th>Адрес</th>
+        <th>
+        Кухня
+        <div class="dropdown d-inline-block ms-1">
+            <button class="btn btn-sm btn-link p-0" data-bs-toggle="dropdown">▼</button>
+            <ul class="dropdown-menu">
+            <li v-for="c in uniqueCuisines" :key="c" class="dropdown-item">
+                <input type="checkbox" class="form-check-input me-1"
+                    :checked="filterCuisines.includes(c)"
+                    @change="toggleFilter(filterCuisines, c)" />
+                {{ c }}
+            </li>
+            </ul>
+        </div>
+        </th>
         <th>Альбом</th>
         <th></th>
-      </tr>
+    </tr>
     </thead>
     <tbody>
-      <tr v-for="r in restaurants" :key="r.id">
+      <tr v-for="r in filteredRestaurants" :key="r.id">
         <td>{{ r.id }}</td>
         <td>
           <img v-if="r.image" :src="r.image" style="max-height: 60px; cursor: pointer;"

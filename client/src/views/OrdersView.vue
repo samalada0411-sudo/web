@@ -92,16 +92,31 @@ async function onOrderAdd() {
 }
 
 function onEditClick(order) {
-  orderToEdit.value = { ...order }
+  orderToEdit.value = {
+    ...order,
+    restaurant_id: order.restaurant ? order.restaurant.id : null,
+  }
 }
 
 async function onOrderUpdate() {
   const id = orderToEdit.value.id
-  await axios.patch(`/api/orders/${id}/`, {
+
+  const data = {
     status: orderToEdit.value.status,
-  })
+  }
+
+  if (userRole.value === 3) {
+    data.restaurant_id = orderToEdit.value.restaurant_id
+    data.customer = orderToEdit.value.customer
+    data.courier = orderToEdit.value.courier
+    data.delivery_address = orderToEdit.value.delivery_address
+    data.total_amount = orderToEdit.value.total_amount
+    data.delivery_fee = orderToEdit.value.delivery_fee
+    data.payment_method = orderToEdit.value.payment_method
+  }
+
+  await axios.patch(`/api/orders/${id}/`, data)
   await fetchOrders()
-  await fetchOrderStats()
   orderToEdit.value = {}
 }
 
@@ -230,10 +245,14 @@ onBeforeMount(async () => {
         <td>{{ o.status }}</td>
         <td>{{ o.total_amount }}</td>
         <td>
-          <button v-if="userRole === 3" class="btn btn-sm btn-warning me-1"
-                  data-bs-toggle="modal" data-bs-target="#editOrderModal"
-                  @click="onEditClick(o)">Изменить</button>
-          <button v-if="userRole === 3" class="btn btn-sm btn-danger" @click="onRemoveClick(o)">Удалить</button>
+            <button v-if="userRole === 3" class="btn btn-sm btn-warning me-1"
+                    data-bs-toggle="modal" data-bs-target="#editOrderModal"
+                    @click="onEditClick(o)">Изменить</button>
+            <button v-if="userRole === 3" class="btn btn-sm btn-danger" @click="onRemoveClick(o)">Удалить</button>
+
+            <button v-if="userRole === 2" class="btn btn-sm btn-primary"
+                    data-bs-toggle="modal" data-bs-target="#editOrderModal"
+                    @click="onEditClick(o)">Изменить статус</button>
         </td>
       </tr>
     </tbody>
@@ -254,28 +273,61 @@ onBeforeMount(async () => {
 </nav>
 
   <div class="modal fade" id="editOrderModal" tabindex="-1">
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title">Редактирование заказа</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Редактирование заказа</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <template v-if="userRole === 3">
           <div class="mb-2">
-            <label>Статус</label>
-            <select class="form-select" v-model="orderToEdit.status">
-              <option v-for="s in statuses" :key="s.value" :value="s.value">{{ s.label }}</option>
+            <label>Ресторан</label>
+            <select class="form-select" v-model="orderToEdit.restaurant_id">
+              <option v-for="r in restaurants" :key="r.id" :value="r.id">{{ r.name }}</option>
             </select>
           </div>
+          <div class="mb-2">
+            <label>Клиент (ID)</label>
+            <input type="number" class="form-control" v-model="orderToEdit.customer" />
+          </div>
+          <div class="mb-2">
+            <label>Курьер (ID)</label>
+            <input type="number" class="form-control" v-model="orderToEdit.courier" />
+          </div>
+          <div class="mb-2">
+            <label>Адрес доставки</label>
+            <input type="text" class="form-control" v-model="orderToEdit.delivery_address" />
+          </div>
+          <div class="mb-2">
+            <label>Сумма заказа</label>
+            <input type="number" step="0.01" class="form-control" v-model="orderToEdit.total_amount" />
+          </div>
+          <div class="mb-2">
+            <label>Стоимость доставки</label>
+            <input type="number" step="0.01" class="form-control" v-model="orderToEdit.delivery_fee" />
+          </div>
+          <div class="mb-2">
+            <label>Способ оплаты</label>
+            <select class="form-select" v-model="orderToEdit.payment_method">
+              <option v-for="p in paymentMethods" :key="p.value" :value="p.value">{{ p.label }}</option>
+            </select>
+          </div>
+        </template>
+
+        <div class="mb-2">
+          <label>Статус</label>
+          <select class="form-select" v-model="orderToEdit.status">
+            <option v-for="s in statuses" :key="s.value" :value="s.value">{{ s.label }}</option>
+          </select>
         </div>
-        <div class="modal-footer">
-          <button class="btn btn-primary" data-bs-dismiss="modal" @click="onOrderUpdate">
-            Сохранить
-          </button>
-        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-bs-dismiss="modal" @click="onOrderUpdate">Сохранить</button>
       </div>
     </div>
   </div>
+</div>
 </template>
 
 <style scoped>

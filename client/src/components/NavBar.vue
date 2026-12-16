@@ -52,6 +52,9 @@ async function onLogoutButtonClick() {
                     <li class="nav-item" v-if="userRole === 3">
                         <router-link class="nav-link" to="/profiles">Профили</router-link>
                     </li>
+                    <li class="nav-item">
+                        <router-link class="nav-link" to="/totp">TOTP</router-link>
+                    </li>
                     <li class="nav-item" v-if="userRole === 3">
                         <a class="nav-link" href="/admin/" target="_blank">Админка</a>
                     </li>

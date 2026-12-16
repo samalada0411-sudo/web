@@ -1,11 +1,20 @@
 from django.contrib.auth import authenticate, login as django_login, logout as django_logout
 from rest_framework.decorators import action
+from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework import mixins, viewsets
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from django.db.models import Avg, Count, Sum, Max, Min
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from django.http import FileResponse
+from docxtpl import DocxTemplate
+from django.conf import settings
+import io
+import datetime
+import pyotp
+from order.permissions import TotpRequired
+from rest_framework.permissions import IsAuthenticated
 
 from order.models import Restaurant, Dish, Order, OrderItem, Profile, Picture
 from order.serializers import (
@@ -75,6 +84,41 @@ class ProfileViewset(
         if stats['avg_rating']:
             stats['avg_rating'] = round(float(stats['avg_rating']), 2)
         return Response(stats)
+    
+    @action(detail=False, url_path="refresh-totp", methods=['POST'])
+    def refresh_totp(self, request, *args, **kwargs):
+        random_str = pyotp.random_base32()
+        self.request.user.profile.totp_key = random_str
+        self.request.user.profile.save()
+
+        k = pyotp.totp.TOTP(self.request.user.profile.totp_key)
+        url = k.provisioning_uri(name=self.request.user.username, issuer_name="Система заказов")
+        return Response({"url": url})
+    
+    @action(detail=False, url_path="validate-totp", methods=["POST"])
+    def validate_totp(self, request, *args, **kwargs):
+        class InnerSerializer(serializers.Serializer):
+            key = serializers.CharField()
+        
+        serializer = InnerSerializer(data=self.request.data)
+        serializer.is_valid()
+        
+        # Проверка, что totp_key не пустой
+        if not self.request.user.profile.totp_key:
+            return Response({'status': 'no_key'}, status=400)
+        
+        k = pyotp.totp.TOTP(self.request.user.profile.totp_key)
+        if k.verify(serializer.validated_data['key']):
+            request.session["totp_activated"] = True
+            request.session['totp_timeout'] = (datetime.datetime.now() + datetime.timedelta(seconds=30)).timestamp()
+            return Response({'status': 'ok'})
+        request.session["totp_activated"] = False
+        return Response({'status': 'restricted'})
+    
+    def get_permissions(self):
+        if self.action in ['update', 'partial_update', 'destroy']:
+            return [IsAuthenticated(), TotpRequired()]
+        return super().get_permissions()
 
 class PictureViewset(
     mixins.CreateModelMixin,
@@ -142,6 +186,11 @@ class DishViewset(
             stats['avg_cooking_time'] = round(float(stats['avg_cooking_time']), 2)
             
         return Response(stats)
+    
+    def get_permissions(self):
+        if self.action in ['update', 'partial_update', 'destroy']:
+            return [IsAuthenticated(), TotpRequired()]
+        return super().get_permissions()
 
 
 class OrderViewset(
@@ -190,6 +239,44 @@ class OrderViewset(
             
         return Response(stats)
     
+    @action(methods=['GET'], detail=False, url_path='generate-word')
+    def generate_word(self, request, *args, **kwargs):
+        path = settings.BASE_DIR / 'order' / 'templates' / 'order' / 'order_template.docx'
+        doc = DocxTemplate(path)
+
+        orders = self.get_queryset().select_related('restaurant', 'customer', 'courier')
+
+        context = {
+            "items": [
+                {
+                    "id": o.id,
+                    "restaurant": o.restaurant.name if o.restaurant else '',
+                    "customer": o.customer.username if o.customer else '',
+                    "address": o.delivery_address,
+                    "status": o.status,
+                    "total": str(o.total_amount),
+                }
+                for o in orders
+            ]
+        }
+
+        doc.render(context)
+
+        buffer = io.BytesIO()
+        doc.save(buffer)
+        buffer.seek(0)
+
+        return FileResponse(
+            buffer,
+            as_attachment=True,
+            filename="Заказы.docx"
+        )
+    
+    def get_permissions(self):
+        if self.action in ['update', 'partial_update', 'destroy']:
+            return [IsAuthenticated(), TotpRequired()]
+        return super().get_permissions()
+    
 class OrderItemViewset(
     mixins.CreateModelMixin,
     mixins.RetrieveModelMixin,
@@ -213,3 +300,8 @@ class OrderItemViewset(
         if stats['avg_price']:
             stats['avg_price'] = round(float(stats['avg_price']), 2)
         return Response(stats)
+    
+    def get_permissions(self):
+        if self.action in ['update', 'partial_update', 'destroy']:
+            return [IsAuthenticated(), TotpRequired()]
+        return super().get_permissions()

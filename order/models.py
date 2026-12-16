@@ -37,6 +37,8 @@ class Profile(models.Model):
     hired_at = models.DateField("Дата найма", null=True, blank=True)
 
     bonus_points = models.IntegerField("Бонусные баллы", default=0)
+    
+    totp_key = models.TextField("TOTP ключ", null=True, blank=True)
 
     class Meta:
         verbose_name = "Профиль"

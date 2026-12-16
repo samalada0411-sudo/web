@@ -5,6 +5,7 @@ import OrderItemsView from '@/views/OrderItemsView.vue'
 import ProfilesView from '@/views/ProfilesView.vue'
 import LoginView from '@/views/LoginView.vue'
 import CartView from '@/views/CartView.vue'
+import TOTPPage from '@/views/TOTPPage.vue'
 import { createRouter, createWebHistory } from 'vue-router'
 
 const router = createRouter({
@@ -46,6 +47,10 @@ const router = createRouter({
     { 
         path: '/cart', 
         component: CartView 
+    },
+    { 
+        path: '/totp', 
+        component: TOTPPage 
     },
   ],
 })

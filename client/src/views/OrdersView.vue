@@ -149,6 +149,8 @@ onBeforeMount(async () => {
     </div>
   </div>
 
+  <a href="/api/orders/generate-word/">Скачать word</a>
+
   <form v-if="userRole === 3" @submit.prevent.stop="onOrderAdd" class="mb-4">
     <div class="row g-2">
       <div class="col">

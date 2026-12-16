@@ -5,3 +5,5 @@ pytest-django==4.14.0
 model-bakery==1.24.1
 Pillow==12.3.0
 Faker==40.54.0
+docxtpl==0.20.2
+pyotp==2.12.5

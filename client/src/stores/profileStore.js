@@ -7,6 +7,16 @@ const useProfileStore = defineStore('profileStore', () => {
     const isAuthenticated = ref(false);
     const userName = ref(null);
     const userRole = ref(null);
+    const totpActivated = ref(false)
+
+    let totpTimer = null //для автоматического исчезновения кнопок(1)
+
+    function startTotpTimer() { //(1)
+        if (totpTimer) clearTimeout(totpTimer)
+        totpTimer = setTimeout(() => {
+            totpActivated.value = false
+        }, 30000)
+    }
 
     async function fetchMe() {
         const r = await axios.get("/api/profile/me/");
@@ -14,6 +24,7 @@ const useProfileStore = defineStore('profileStore', () => {
         isAuthenticated.value = r.data.is_authenticated;
         userName.value = r.data.is_authenticated ? r.data.username : null;
         userRole.value = r.data.is_authenticated ? r.data.role : null;
+        totpActivated.value = r.data.is_authenticated ? r.data.totp_activated : false;
     }
 
     async function login(username, password) {
@@ -40,6 +51,8 @@ const useProfileStore = defineStore('profileStore', () => {
         fetchMe,
         login,
         logout,
+        totpActivated,
+        startTotpTimer,//(1)
     }
 })
 

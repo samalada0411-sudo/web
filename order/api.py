@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from django.http import FileResponse
 from docxtpl import DocxTemplate
 from django.conf import settings
+import time
 import io
 import datetime
 import pyotp
@@ -62,12 +63,20 @@ class ProfileViewset(
     @action(detail=False, url_path="me", methods=['GET'])
     def get_me(self, request, *args, **kwargs):
         if request.user.is_authenticated:
+            
+            #для проверки totp
+            totp_timeout = request.session.get('totp_timeout')
+            totp_activated = request.session.get('totp_activated', False)
+            if not totp_timeout or totp_timeout < time.time():
+                totp_activated = False
+            
             return Response({
                 'is_authenticated': True,
                 'id': request.user.id,
                 'username': request.user.username,
                 'role': request.user.profile.role if hasattr(request.user, 'profile') else None,
                 'phone': request.user.profile.phone if hasattr(request.user, 'profile') else None,
+                'totp_activated': totp_activated,
             })
         return Response({'is_authenticated': False})
     

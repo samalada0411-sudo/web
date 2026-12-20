@@ -2,13 +2,15 @@
 import { ref, onBeforeMount, computed } from 'vue'
 import axios from 'axios'
 import { storeToRefs } from 'pinia'
+import { Notyf } from 'notyf'
 import useProfileStore from '@/stores/profileStore'
 import useCartStore from '@/stores/cartStore'
 
+const notyf = new Notyf()
 const cartStore = useCartStore()
 const loading = ref(true)
 const profileStore = useProfileStore()
-const { userRole } = storeToRefs(profileStore)
+const { userRole, totpActivated } = storeToRefs(profileStore)
 
 const dishes = ref([])
 const restaurants = ref([])
@@ -46,6 +48,18 @@ const filteredDishes = computed(() => {
   })
 })
 
+function onAddToCart(dish) {
+  cartStore.addToCart(dish)
+  notyf.success({
+    duration: 1000,
+    message: `«${dish.name}» добавлено в корзину`,
+    position: {
+      x: 'right',
+      y: 'top',
+    },
+  })
+}
+
 function toggleFilter(list, value) {
   const idx = list.indexOf(value)
   if (idx === -1) list.push(value)
@@ -61,13 +75,13 @@ async function fetchDishes() {
   const r = await axios.get('/api/dishes/', {
     params: { page: page.value }
   })
-  dishes.value = r.data.results
+  dishes.value = r.data
   totalCount.value = r.data.count 
 }
 
 async function fetchRestaurants() {
   const r = await axios.get('/api/restaurants/')
-  restaurants.value = r.data.results || r.data
+  restaurants.value = r.data || r.data
 }
 
 async function fetchDishStats() {
@@ -171,7 +185,7 @@ onBeforeMount(async () => {
     </div>
   </div>
 
-  <form v-if="userRole === 3" @submit.prevent.stop="onDishAdd" class="mb-4">
+  <form v-if="userRole === 3 && totpActivated" @submit.prevent.stop="onDishAdd" class="mb-4">
     <div class="row g-2">
       <div class="col">
         <select class="form-select" v-model="dishToAdd.restaurant_id" required>
@@ -273,12 +287,12 @@ onBeforeMount(async () => {
         <td>{{ d.cooking_time }}</td>
         <td>{{ d.category }}</td>
         <td>
-        <td>
             <button v-if="userRole === 1" class="btn btn-sm btn-success"
-                    @click="cartStore.addToCart(d)">
-                В корзину
+                @click="onAddToCart(d)">
+            В корзину
             </button>
         </td>
+        <td>
           <button v-if="userRole === 3" class="btn btn-sm btn-warning me-1"
                   data-bs-toggle="modal" data-bs-target="#editDishModal"
                   @click="onEditClick(d)">

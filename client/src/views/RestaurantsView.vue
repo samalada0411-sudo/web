@@ -5,7 +5,7 @@ import { storeToRefs } from 'pinia'
 import useProfileStore from '@/stores/profileStore'
 
 const profileStore = useProfileStore()
-const { userRole } = storeToRefs(profileStore)
+const { userRole, totpActivated } = storeToRefs(profileStore)
 const loading = ref(true)
 
 const restaurants = ref([])
@@ -18,11 +18,9 @@ const addPreview = ref(null)
 const editPreview = ref(null)
 const modalImage = ref(null)
 
-// Фильтры
 const filterNames = ref([])
 const filterCuisines = ref([])
 
-// Уникальные значения для списков
 const uniqueNames = computed(() => [...new Set(restaurants.value.map(r => r.name))])
 const uniqueCuisines = computed(() => [...new Set(restaurants.value.map(r => r.cuisine_type))])
 
@@ -39,7 +37,7 @@ async function fetchRestaurants() {
   const r = await axios.get('/api/restaurants/', {
     params: { page: page.value }
   })
-  restaurants.value = r.data.results
+  restaurants.value = r.data
   totalCount.value = r.data.count
 }
 
@@ -214,7 +212,7 @@ onBeforeMount(async () => {
     </div>
   </div>
  
-  <form v-if="userRole === 3" @submit.prevent.stop="onRestaurantAdd" class="mb-4">
+  <form v-if="userRole === 3 && totpActivated" @submit.prevent.stop="onRestaurantAdd" class="mb-4">
     <div class="row g-2">
       <div class="col"><input type="text" class="form-control" placeholder="Название" v-model="restaurantToAdd.name" required /></div>
       <div class="col"><input type="text" class="form-control" placeholder="Адрес" v-model="restaurantToAdd.address" required /></div>
@@ -287,28 +285,14 @@ onBeforeMount(async () => {
         </button>
         </td>
         <td>
-        <button v-if="userRole === 3" class="btn btn-sm btn-warning me-1"
+        <button v-if="userRole === 3 && totpActivated" class="btn btn-sm btn-warning me-1"
                 data-bs-toggle="modal" data-bs-target="#editModal"
                 @click="onEditClick(r)">Изменить</button>
-        <button v-if="userRole === 3" class="btn btn-sm btn-danger" @click="onRemoveClick(r)">Удалить</button>
+        <button v-if="userRole === 3 && totpActivated" class="btn btn-sm btn-danger" @click="onRemoveClick(r)">Удалить</button>
         </td>
     </tr>
     </tbody>
   </table>
-
-  <nav v-if="pagesCount > 1">
-  <ul class="pagination justify-content-center">
-    <li class="page-item" :class="{ disabled: page === 1 }">
-      <button class="page-link" @click="page--; fetchRestaurants()">Назад</button>
-    </li>
-    <li v-for="p in pagesCount" :key="p" class="page-item" :class="{ active: page === p }">
-      <button class="page-link" @click="page = p; fetchRestaurants()">{{ p }}</button>
-    </li>
-    <li class="page-item" :class="{ disabled: page === pagesCount }">
-      <button class="page-link" @click="page++; fetchRestaurants()">Вперед</button>
-    </li>
-  </ul>
-</nav>
 
   <div class="modal fade" id="editModal" tabindex="-1">
     <div class="modal-dialog">
@@ -358,7 +342,7 @@ onBeforeMount(async () => {
           </div>
 
           <!-- Загрузка -->
-          <div v-if="userRole === 3" class="mb-2">
+          <div v-if="userRole === 3 && totpActivated" class="mb-2">
             <input type="file" class="form-control" ref="galleryFile"
                    @change="onGalleryFileChange" />
           </div>

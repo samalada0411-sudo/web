@@ -1,9 +1,15 @@
 <script setup>
 import { ref } from 'vue'
 import axios from 'axios'
+import { Notyf } from 'notyf'
 import { useRouter } from 'vue-router'
 import useCartStore from '@/stores/cartStore'
+import { storeToRefs } from 'pinia'
+import useProfileStore from '@/stores/profileStore'
 
+const profileStore = useProfileStore()
+const { totpActivated } = storeToRefs(profileStore)
+const notyf = new Notyf()
 const cartStore = useCartStore()
 const router = useRouter()
 const address = ref('')
@@ -12,6 +18,7 @@ async function onCheckout() {
   if (!address.value) {
     alert('Введите адрес')
     return
+    
   }
 
   // Создаём заказ
@@ -39,6 +46,15 @@ async function onCheckout() {
 
   cartStore.clearCart()
   router.push('/orders')
+
+  notyf.success({
+    duration: 1500,
+    message: 'Заказ успешно оформлен!',
+    position: {
+      x: 'right',
+      y: 'top',
+    },
+  })
 }
 </script>
 
@@ -83,6 +99,6 @@ async function onCheckout() {
       <input type="text" class="form-control" v-model="address" />
     </div>
 
-    <button class="btn btn-primary" @click="onCheckout">Оформить заказ</button>
+    <button class="btn btn-primary" v-if="totpActivated" @click="onCheckout">Оформить заказ</button>
   </div>
 </template>

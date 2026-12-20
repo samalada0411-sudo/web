@@ -5,7 +5,7 @@ import { storeToRefs } from 'pinia'
 import useProfileStore from '@/stores/profileStore'
 
 const profileStore = useProfileStore()
-const { userRole } = storeToRefs(profileStore)
+const { totpActivated } = storeToRefs(profileStore)
 const loading = ref(true)
 
 
@@ -44,7 +44,7 @@ async function fetchProfiles() {
   const r = await axios.get('/api/profile/', {
     params: { page: page.value }
   })
-  profile.value = r.data.results
+  profile.value = r.data
   totalCount.value = r.data.count
 }
 
@@ -133,28 +133,14 @@ onBeforeMount(async () => {
         <td>{{ p.phone || '—' }}</td>
         <td>{{ p.bonus_points }}</td>
         <td>
-          <button class="btn btn-sm btn-warning me-1"
+          <button class="btn btn-sm btn-warning me-1" v-if="totpActivated"
                   data-bs-toggle="modal" data-bs-target="#editProfileModal"
                   @click="onEditClick(p)">Изменить</button>
-          <button class="btn btn-sm btn-danger" @click="onRemoveClick(p)">Удалить</button>
+          <button class="btn btn-sm btn-danger" v-if="totpActivated" @click="onRemoveClick(p)">Удалить</button>
         </td>
       </tr>
     </tbody>
   </table>
-
-  <nav v-if="pagesCount > 1">
-  <ul class="pagination justify-content-center">
-    <li class="page-item" :class="{ disabled: page === 1 }">
-      <button class="page-link" @click="page--; fetchProfiles()">Назад</button>
-    </li>
-    <li v-for="p in pagesCount" :key="p" class="page-item" :class="{ active: page === p }">
-      <button class="page-link" @click="page = p; fetchProfiles()">{{ p }}</button>
-    </li>
-    <li class="page-item" :class="{ disabled: page === pagesCount }">
-      <button class="page-link" @click="page++; fetchProfiles()">Вперед</button>
-    </li>
-  </ul>
-</nav>
 
   <div class="modal fade" id="editProfileModal" tabindex="-1">
     <div class="modal-dialog">

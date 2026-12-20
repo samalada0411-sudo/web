@@ -5,7 +5,7 @@ import { storeToRefs } from 'pinia'
 import useProfileStore from '@/stores/profileStore'
 
 const profileStore = useProfileStore()
-const { userRole } = storeToRefs(profileStore)
+const { userRole, totpActivated } = storeToRefs(profileStore)
 const loading = ref(true)
 
 const orders = ref([])
@@ -57,14 +57,14 @@ const pagesCount = computed(() => Math.ceil(totalCount.value / pageSize))
 
 async function fetchOrders() {
   const r = await axios.get('/api/orders/', { params: { page: page.value } })
-  const data = r.data.results || r.data
+  const data = r.data || r.data
   orders.value = data.filter(o => o !== null && o !== undefined)
   totalCount.value = r.data.count
 }
 
 async function fetchRestaurants() {
   const r = await axios.get('/api/restaurants/')
-  const data = r.data.results || r.data
+  const data = r.data || r.data
   restaurants.value = data.filter(r => r !== null && r !== undefined)
 }
 
@@ -135,8 +135,7 @@ onBeforeMount(async () => {
 
 <template>
   <h1>Заказы</h1>
-
-  <div class="card mb-3 bg-light" v-if="!loading">
+    <div class="card mb-3 bg-light" v-if="!loading">
     <div class="card-body">
       <h5 class="card-title">Статистика по заказам</h5>
       <div class="row">
@@ -151,7 +150,7 @@ onBeforeMount(async () => {
 
   <a href="/api/orders/generate-word/">Скачать word</a>
 
-  <form v-if="userRole === 3" @submit.prevent.stop="onOrderAdd" class="mb-4">
+  <form v-if="userRole === 3 && totpActivated" @submit.prevent.stop="onOrderAdd" class="mb-4">
     <div class="row g-2">
       <div class="col">
         <select class="form-select" v-model="orderToAdd.restaurant" required>
@@ -247,32 +246,20 @@ onBeforeMount(async () => {
         <td>{{ o.status }}</td>
         <td>{{ o.total_amount }}</td>
         <td>
-            <button v-if="userRole === 3" class="btn btn-sm btn-warning me-1"
+            <button v-if="userRole === 3 && totpActivated" class="btn btn-sm btn-warning me-1"
                     data-bs-toggle="modal" data-bs-target="#editOrderModal"
                     @click="onEditClick(o)">Изменить</button>
-            <button v-if="userRole === 3" class="btn btn-sm btn-danger" @click="onRemoveClick(o)">Удалить</button>
+            <button v-if="userRole === 3" class="btn btn-sm btn-danger" 
+                @click="onRemoveClick(o)">Удалить
+            </button>
 
-            <button v-if="userRole === 2" class="btn btn-sm btn-primary"
+            <button v-if="userRole === 2 && totpActivated" class="btn btn-sm btn-primary"
                     data-bs-toggle="modal" data-bs-target="#editOrderModal"
                     @click="onEditClick(o)">Изменить статус</button>
         </td>
       </tr>
     </tbody>
   </table>
-
-  <nav v-if="pagesCount > 1">
-  <ul class="pagination justify-content-center">
-    <li class="page-item" :class="{ disabled: page === 1 }">
-      <button class="page-link" @click="page--; fetchOrders()">Назад</button>
-    </li>
-    <li v-for="p in pagesCount" :key="p" class="page-item" :class="{ active: page === p }">
-      <button class="page-link" @click="page = p; fetchOrders()">{{ p }}</button>
-    </li>
-    <li class="page-item" :class="{ disabled: page === pagesCount }">
-      <button class="page-link" @click="page++; fetchOrders()">Вперед</button>
-    </li>
-  </ul>
-</nav>
 
   <div class="modal fade" id="editOrderModal" tabindex="-1">
   <div class="modal-dialog">

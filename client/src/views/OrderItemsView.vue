@@ -5,7 +5,7 @@ import { storeToRefs } from 'pinia'
 import useProfileStore from '@/stores/profileStore'
 
 const profileStore = useProfileStore()
-const { userRole } = storeToRefs(profileStore)
+const { userRole, totpActivated } = storeToRefs(profileStore)
 const loading = ref(true)
 
 const items = ref([])
@@ -44,19 +44,19 @@ async function fetchItems() {
   const r = await axios.get('/api/order-items/', {
     params: { page: page.value }
   })
-  items.value = r.data.results
+  items.value = r.data
   totalCount.value = r.data.count
 }
 
 async function fetchDishes() {
   const r = await axios.get('/api/dishes/')
-  const data = r.data.results || r.data
+  const data = r.data || r.data
   dishes.value = data.filter(d => d !== null && d !== undefined) 
 }
 
 async function fetchOrders() {
   const r = await axios.get('/api/orders/')
-  const data = r.data.results || r.data
+  const data = r.data || r.data
   orders.value = data.filter(o => o !== null && o !== undefined)
 }
 
@@ -125,7 +125,7 @@ onBeforeMount(async () => {
     </div>
   </div>
   
-  <form v-if="userRole === 3" @submit.prevent.stop="onItemAdd" class="mb-4">
+  <form v-if="userRole === 3 && totpActivated" @submit.prevent.stop="onItemAdd" class="mb-4">
     <div class="row g-2">
       <div class="col">
         <select class="form-select" v-model="itemToAdd.order" required>
@@ -206,20 +206,6 @@ onBeforeMount(async () => {
       </tr>
     </tbody>
   </table>
-
-  <nav v-if="pagesCount > 1">
-  <ul class="pagination justify-content-center">
-    <li class="page-item" :class="{ disabled: page === 1 }">
-      <button class="page-link" @click="page--; fetchItems()">Назад</button>
-    </li>
-    <li v-for="p in pagesCount" :key="p" class="page-item" :class="{ active: page === p }">
-      <button class="page-link" @click="page = p; fetchItems()">{{ p }}</button>
-    </li>
-    <li class="page-item" :class="{ disabled: page === pagesCount }">
-      <button class="page-link" @click="page++; fetchItems()">Вперед</button>
-    </li>
-  </ul>
-</nav>
 
   <div class="modal fade" id="editItemModal" tabindex="-1">
     <div class="modal-dialog">

@@ -2,6 +2,8 @@
 import axios from 'axios';
 import {ref}  from 'vue';
 import QrcodeVue from 'qrcode.vue'
+import useProfileStore from '@/stores/profileStore'
+const profileStore = useProfileStore()
 
 const totp_url = ref("")
 
@@ -15,11 +17,14 @@ async function onGenerateClick() {
 
 
 async function checkKey() {
-    let r = await axios.post("/api/profile/validate-totp/", {
-        key: key.value
-    });
+    let r = await axios.post("/api/profile/validate-totp/", { key: key.value });
     status.value = r.data.status;
+    if (r.data.status === 'ok') {
+        await profileStore.fetchMe();
+        profileStore.startTotpTimer(); 
+    }
 }
+
 </script>
 
 <template>

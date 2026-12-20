@@ -198,10 +198,10 @@ onBeforeMount(async () => {
         <td>{{ i.quantity }}</td>
         <td>{{ i.price_at_order }}</td>
         <td>
-          <button v-if="userRole === 3" class="btn btn-sm btn-warning me-1"
+          <button v-if="userRole === 3 && totpActivated" class="btn btn-sm btn-warning me-1"
                   data-bs-toggle="modal" data-bs-target="#editItemModal"
                   @click="onEditClick(i)">Изменить</button>
-          <button v-if="userRole === 3" class="btn btn-sm btn-danger" @click="onRemoveClick(i)">Удалить</button>
+          <button v-if="userRole === 3 && totpActivated" class="btn btn-sm btn-danger" @click="onRemoveClick(i)">Удалить</button>
         </td>
       </tr>
     </tbody>

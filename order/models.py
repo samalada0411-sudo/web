@@ -25,7 +25,6 @@ class Profile(models.Model):
     phone = models.TextField("Телефон", null=True, blank=True)
     default_address = models.TextField("Адрес по умолчанию", null=True, blank=True)
 
-    # Поля для курьера
     vehicle_type = models.TextField("Тип транспорта", null=True, blank=True)
     rating = models.DecimalField(
         "Рейтинг",

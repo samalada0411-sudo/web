@@ -64,7 +64,6 @@ class ProfileViewset(
     def get_me(self, request, *args, **kwargs):
         if request.user.is_authenticated:
             
-            #для проверки totp
             totp_timeout = request.session.get('totp_timeout')
             totp_activated = request.session.get('totp_activated', False)
             if not totp_timeout or totp_timeout < time.time():
@@ -80,7 +79,7 @@ class ProfileViewset(
             })
         return Response({'is_authenticated': False})
     
-    @action(methods=['GET'], detail=False, url_path="stats", pagination_class=None)
+    @action(methods=['GET'], detail=False, url_path="stats")
     def get_stats(self, *args, **kwargs):
         stats = Profile.objects.aggregate(
             total_count=Count('id'),
@@ -111,8 +110,7 @@ class ProfileViewset(
         
         serializer = InnerSerializer(data=self.request.data)
         serializer.is_valid()
-        
-        # Проверка, что totp_key не пустой
+
         if not self.request.user.profile.totp_key:
             return Response({'status': 'no_key'}, status=400)
         
@@ -153,7 +151,7 @@ class RestaurantViewset(
     serializer_class = RestaurantSerializer
     parser_classes = (MultiPartParser, FormParser, JSONParser)
     
-    @action(methods=['GET'], detail=False, url_path="stats", pagination_class = None)
+    @action(methods=['GET'], detail=False, url_path="stats")
     def get_stats(self, *args, **kwargs):
         stats = Restaurant.objects.aggregate(
             total_count=Count('id'),

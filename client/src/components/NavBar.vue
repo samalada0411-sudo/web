@@ -6,9 +6,7 @@ import { useRouter } from 'vue-router';
 const profileStore = useProfileStore();
 
 const { isAuthenticated, 
-    userName, userRole 
-
-} = storeToRefs(profileStore);
+    userName, userRole } = storeToRefs(profileStore);
 
 const router = useRouter();
 
@@ -38,7 +36,7 @@ async function onLogoutButtonClick() {
                         <router-link class="nav-link" to="/cart">Корзина</router-link>
                     </li>
 
-                    <li class="nav-item" v-if="userRole === 1 || userRole === 3">
+                    <li class="nav-item" v-if="userRole === 1">
                         <router-link class="nav-link" to="/orders">Мои заказы</router-link>
                     </li>
 

@@ -9,10 +9,11 @@ const useProfileStore = defineStore('profileStore', () => {
     const userRole = ref(null);
     const totpActivated = ref(false)
 
-    let totpTimer = null //для автоматического исчезновения кнопок(1)
+    let totpTimer = null
 
-    function startTotpTimer() { //(1)
-        if (totpTimer) clearTimeout(totpTimer)
+    function startTotpTimer() {
+        if (totpTimer) 
+            clearTimeout(totpTimer)
         totpTimer = setTimeout(() => {
             totpActivated.value = false
         }, 30000)
@@ -52,7 +53,7 @@ const useProfileStore = defineStore('profileStore', () => {
         login,
         logout,
         totpActivated,
-        startTotpTimer,//(1)
+        startTotpTimer,
     }
 })
 

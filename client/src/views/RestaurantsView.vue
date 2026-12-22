@@ -30,8 +30,6 @@ const galleryPreview = ref(null)
 
 const page = ref(1)
 const totalCount = ref(0)
-const pageSize = 100
-const pagesCount = computed(() => Math.ceil(totalCount.value / pageSize))
 
 async function fetchRestaurants() {
   const r = await axios.get('/api/restaurants/', {
@@ -175,14 +173,13 @@ function openImageModal(url) {
   modalImage.value = url
 }
 
-// Функция переключения галочки
 function toggleFilter(list, value) {
-  const idx = list.indexOf(value)
-  if (idx === -1) list.push(value)
-  else list.splice(idx, 1)
+    const idx = list.indexOf(value)
+    if (idx === -1)
+        list.push(value)
+    else list.splice(idx, 1)
 }
 
-// Отфильтрованный список
 const filteredRestaurants = computed(() => {
   return restaurants.value.filter(r => {
     const nameOk = filterNames.value.length === 0 || filterNames.value.includes(r.name)
@@ -227,7 +224,6 @@ onBeforeMount(async () => {
     </div>
   </form>
 
-  <!-- Таблица -->
   <table class="table table-striped align-middle">
    <thead>
     <tr>

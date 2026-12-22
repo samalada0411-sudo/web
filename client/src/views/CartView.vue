@@ -18,10 +18,8 @@ async function onCheckout() {
   if (!address.value) {
     alert('Введите адрес')
     return
-    
   }
 
-  // Создаём заказ
   const orderData = {
     restaurant_id: cartStore.items[0].dish.restaurant?.id || null,
     delivery_address: address.value,
@@ -34,7 +32,6 @@ async function onCheckout() {
   const r = await axios.post('/api/orders/', orderData)
   const orderId = r.data.id
 
-  // Создаём позиции заказа
   for (const item of cartStore.items) {
     await axios.post('/api/order-items/', {
       order: orderId,
